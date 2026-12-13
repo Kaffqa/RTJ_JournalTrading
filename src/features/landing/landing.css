@@ -78,6 +78,10 @@ body:has(.rtj-lp-root) {
   margin: 0 auto;
 }
 
+.rtj-lp-root {
+  overflow-x: clip;
+}
+
 /* ---------- Interactive Liquid Glass Surface (Zero-Lag Compositing) ---------- */
 .rtj-glass-card {
   position: relative;
@@ -1220,6 +1224,29 @@ body:has(.rtj-lp-root) {
 }
 
 @media (max-width: 640px) {
+  .rtj-lp-hero {
+    padding-top: 96px;
+    padding-bottom: 44px;
+  }
+  .rtj-lp-section {
+    padding: 52px 0;
+  }
+  .rtj-lp-hero-title {
+    font-size: clamp(28px, 8.2vw, 40px);
+    line-height: 1.12;
+  }
+  .rtj-lp-hero-sub {
+    font-size: 14.5px;
+  }
+  .rtj-lp-mobile-menu-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .rtj-lp-mobile-drawer a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
   .rtj-lp-triptych,
   .rtj-lp-feat-grid,
   .rtj-lp-guard-grid,
@@ -1247,6 +1274,23 @@ body:has(.rtj-lp-root) {
   .rtj-lp-brand-logo {
     width: 26px;
     height: 26px;
+  }
+  .rtj-lp-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .rtj-lp-hero-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .rtj-lp-hero-actions > * {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
   }
 }
 

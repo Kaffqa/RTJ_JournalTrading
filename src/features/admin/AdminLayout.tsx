@@ -239,7 +239,7 @@ export const AdminLayout: React.FC = () => {
                 </span>
               )}
               <span
-                className={`pill ${gatewayConfigured ? (isMidtransProduction ? 'w' : '') : 'l'}`}
+                className={`pill admin-hide-sm ${gatewayConfigured ? (isMidtransProduction ? 'w' : '') : 'l'}`}
                 style={{ fontSize: 11 }}
               >
                 {gatewayConfigured

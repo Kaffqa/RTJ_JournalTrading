@@ -617,7 +617,7 @@ export const ShareReportContent: React.FC<{
         <div className="lab">{L('Ukuran', 'Size')}</div>
         <div
           className="sh-sz"
-          style={{ gridTemplateColumns: `repeat(${allowedSizes.length}, 1fr)` }}
+          style={{ ['--sz-cols' as string]: allowedSizes.length }}
         >
           {allowedSizes.map((s) => {
             const w = s[0] === 'orig' ? ORIG_DIMS[kind][0] : s[3] || 1080;
