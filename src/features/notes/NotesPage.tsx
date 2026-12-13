@@ -44,9 +44,19 @@ const tagTone = (t: string): string => {
   return 'var(--mu)';
 };
 
+function escapeHtmlAttr(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function htmlToPlainText(html: string): string {
+  const safeHtml = DOMPurify.sanitize(html);
   const div = document.createElement('div');
-  div.innerHTML = html.replace(/<br\s*\/?>|<\/(p|div|h1|h2|li)>/gi, ' $&');
+  div.innerHTML = safeHtml.replace(/<br\s*\/?>|<\/(p|div|h1|h2|li)>/gi, ' $&');
   return (div.textContent || '').replace(/[\s\u200b]+/g, ' ').trim();
 }
 
@@ -230,10 +240,11 @@ export const NotesPage: React.FC = () => {
     if (sel) {
       document.execCommand('createLink', false, url);
     } else {
+      const safeUrl = escapeHtmlAttr(url);
       document.execCommand(
         'insertHTML',
         false,
-        `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>&nbsp;`
+        `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a>&nbsp;`
       );
     }
     setLinkUrl('https://');

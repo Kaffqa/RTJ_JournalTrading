@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { requireUserDoc, requireUserId } from "./lib/authGuard";
+import { enforceRateLimit } from "./lib/rateLimit";
 import {
   PLAN_RANK,
   resolveEffectiveAccess,
@@ -505,6 +506,15 @@ export const preparePaymentContext = internalMutation({
         invoiceNumber: reusable.invoiceNumber,
       };
     }
+
+    await enforceRateLimit(ctx, {
+      key: `checkout:${String(user._id)}`,
+      maxRequests: 5,
+      windowMs: 10 * 60_000,
+      errorMessage:
+        "Terlalu banyak permintaan pembayaran dalam 10 menit. Tunggu sebentar atau selesaikan tagihan yang ada.",
+      now,
+    });
 
     const invoiceNumber = generateInvoiceNumber(now);
     return {

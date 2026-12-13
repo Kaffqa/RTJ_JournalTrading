@@ -1,12 +1,28 @@
 import { ConvexError, v } from "convex/values";
 import { mutation } from "./_generated/server";
 import { requireUserDoc } from "./lib/authGuard";
+import { enforceRateLimit } from "./lib/rateLimit";
+
+const ALLOWED_IMAGE_CONTENT_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
 
 export const generateUploadUrl = mutation({
   args: {},
   returns: v.string(),
   handler: async (ctx) => {
-    await requireUserDoc(ctx);
+    const user = await requireUserDoc(ctx);
+    await enforceRateLimit(ctx, {
+      key: `upload:${String(user._id)}`,
+      maxRequests: 60,
+      windowMs: 5 * 60_000,
+      errorMessage:
+        "Terlalu banyak unggahan file dalam 5 menit. Tunggu sebentar sebelum mengunggah lagi.",
+    });
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -26,6 +42,17 @@ export const finalizeUpload = mutation({
       throw new ConvexError({
         code: "UPLOAD_NOT_FOUND",
         message: "Uploaded file could not be found in storage.",
+      });
+    }
+    const normalizedMime = (meta.contentType || "")
+      .toLowerCase()
+      .split(";")[0]
+      .trim();
+    if (!ALLOWED_IMAGE_CONTENT_TYPES.has(normalizedMime)) {
+      await ctx.storage.delete(storageId).catch(() => {});
+      throw new ConvexError({
+        code: "INVALID_FILE_TYPE",
+        message: "Hanya file gambar (JPEG, PNG, WebP, GIF) yang diperbolehkan.",
       });
     }
     if (meta.size > 8 * 1024 * 1024) {

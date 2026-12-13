@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { deleteStorageIds, requireOwnedAccount, requireUserDoc, requireUserId } from "./lib/authGuard";
+import { deleteStorageIds, requireOwnedAccount, requireUserDoc } from "./lib/authGuard";
 import { assertMinPlan, getAccountLimit, resolveEffectiveAccess } from "./lib/planGuard";
 import { vBrokerConfig } from "./schema";
 
@@ -15,7 +15,7 @@ const vDrawdownType = v.union(v.literal("static"), v.literal("trailing"));
 export const listAccounts = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await requireUserId(ctx);
+    const userId = (await requireUserDoc(ctx))._id;
     const accounts = await ctx.db
       .query("tradingAccounts")
       .withIndex("by_user", (q) => q.eq("userId", userId))

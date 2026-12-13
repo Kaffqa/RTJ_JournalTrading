@@ -12,6 +12,15 @@ import {
 
 const vNewsImpact = v.union(v.literal("High"), v.literal("Medium"), v.literal("Low"));
 
+function sanitizeNoteHtmlServer(raw: string): string {
+  return raw
+    .replace(/<(script|iframe|object|embed|svg|math|style|form|meta|base|link)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(script|iframe|object|embed|svg|math|style|form|meta|base|link)\b[^>]*\/?>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\b(href|src|xlink:href)\s*=\s*(["'])\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^"']*\2/gi, '$1=""')
+    .slice(0, 120_000);
+}
+
 export const saveNote = mutation({
   args: {
     clientId: v.optional(v.number()),
@@ -29,7 +38,7 @@ export const saveNote = mutation({
     const userId = (await requireUserDoc(ctx))._id;
     const now = Date.now();
     const access = await resolveEffectiveAccess(ctx, userId, now, now);
-    const safeHtml = args.bodyHtml ? args.bodyHtml.slice(0, 120_000) : undefined;
+    const safeHtml = args.bodyHtml ? sanitizeNoteHtmlServer(args.bodyHtml) : undefined;
 
     const existing = args.clientId
       ? await ctx.db

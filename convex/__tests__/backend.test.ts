@@ -1666,4 +1666,76 @@ describe("RTJ Convex Backend: Auth, Isolation, Invariants & Migration", () => {
       })
     ).rejects.toThrow();
   });
+
+  it("rejects non-image uploads, sanitizes note HTML server-side, and rate limits checkout creation", async () => {
+    const t = createTestBackend();
+    const signUp = await t.mutation(api.auth.signUpWithEmailPassword, {
+      name: "Security Test User",
+      username: "sec_hardening",
+      email: "sec_hardening@example.com",
+      password: "StrongPassword#2026",
+    });
+    if (signUp.status !== "complete") throw new Error("Expected complete sign-up");
+    const asUser = t.withIdentity(sessionIdentity(signUp.tokens));
+    await asUser.mutation(api.users.ensureWorkspaceInitialized, {});
+
+    // 1. Non-image MIME (text/html & image/svg+xml) rejected and never registered in userFiles
+    const htmlBlobId = await t.run(async (ctx) =>
+      ctx.storage.store(new Blob(["<script>alert(1)</script>"], { type: "text/html" }))
+    );
+    await expect(
+      asUser.mutation(api.files.finalizeUpload, { storageId: htmlBlobId })
+    ).rejects.toThrow(/gambar|INVALID_FILE_TYPE/i);
+    const htmlFileRec = await t.run(async (ctx) =>
+      ctx.db
+        .query("userFiles")
+        .withIndex("by_storage", (q) => q.eq("storageId", htmlBlobId))
+        .first()
+    );
+    expect(htmlFileRec).toBeNull();
+
+    const svgBlobId = await t.run(async (ctx) =>
+      ctx.storage.store(new Blob(["<svg onload='alert(1)'/>"], { type: "image/svg+xml" }))
+    );
+    await expect(
+      asUser.mutation(api.files.finalizeUpload, { storageId: svgBlobId })
+    ).rejects.toThrow(/gambar|INVALID_FILE_TYPE/i);
+
+    // 2. Server-side HTML sanitization in saveNote
+    const noteCid = await asUser.mutation(api.journalExtras.saveNote, {
+      title: "Sanitize Test",
+      body: "Safe body",
+      bodyHtml:
+        '<p><b>Setup Valid</b></p><script>alert(1)</script><img src="x" onerror="alert(2)"/><a href="javascript:alert(3)">bad</a>',
+      tags: [],
+      pin: 0,
+    });
+    const storedNote = await t.run(async (ctx) =>
+      ctx.db
+        .query("notes")
+        .filter((q) => q.eq(q.field("clientId"), noteCid))
+        .first()
+    );
+    expect(storedNote?.bodyHtml).toContain("<p><b>Setup Valid</b></p>");
+    expect(storedNote?.bodyHtml).not.toContain("<script");
+    expect(storedNote?.bodyHtml).not.toContain("onerror=");
+    expect(storedNote?.bodyHtml).not.toContain("javascript:");
+
+    // 3. Checkout rate limit: 5 new invoice contexts allowed in 10 minutes, 6th rejected
+    for (let i = 0; i < 5; i++) {
+      const prep = await asUser.mutation(internal.billing.preparePaymentContext, {
+        planId: "plus",
+        bill: "month",
+        method: "qris",
+      });
+      expect(prep.reused).toBe(false);
+    }
+    await expect(
+      asUser.mutation(internal.billing.preparePaymentContext, {
+        planId: "plus",
+        bill: "month",
+        method: "qris",
+      })
+    ).rejects.toThrow(/Terlalu banyak|RATE_LIMITED/i);
+  });
 });
