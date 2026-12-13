@@ -1,0 +1,17 @@
+{
+  "short_name": "RoadToJournal",
+  "name": "ROAD TO JOURNAL - Professional Trading Journal",
+  "icons": [
+    {
+      "src": "/icons/RTJ.jpeg",
+      "type": "image/jpeg",
+      "sizes": "192x192 512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#07090c",
+  "theme_color": "#07090c",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "scope": "/"
+}
