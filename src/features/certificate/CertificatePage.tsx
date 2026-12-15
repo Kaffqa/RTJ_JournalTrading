@@ -66,6 +66,8 @@ export const CertificatePage: React.FC = () => {
 
   const shCvRef = useRef<HTMLCanvasElement>(null);
   const medRef = useRef<LoadedMedia | null>(null);
+  const exportVideoRef = useRef<HTMLVideoElement | null>(null);
+  const muteRef = useRef(mute);
   const logoRef = useRef<HTMLImageElement | null>(null);
   const iconRef = useRef<LoadedPairIcon | null>(null);
   const geoRef = useRef<{ dw: number; dh: number; W: number; Hp: number } | null>(null);
@@ -126,13 +128,45 @@ export const CertificatePage: React.FC = () => {
     };
   }, [selectedTrade, paintPreview]);
 
+  const stopVideoEl = useCallback((el: HTMLVideoElement | null | undefined) => {
+    if (!el) return;
+    try {
+      el.pause();
+      el.muted = true;
+      el.removeAttribute('src');
+      el.load();
+    } catch {
+      // Ignore media teardown errors
+    }
+  }, []);
+
+  // Sync mute toggle without restarting the video from 0s
+  useEffect(() => {
+    muteRef.current = mute;
+    if (medRef.current?.t === 'vid') {
+      medRef.current.el.muted = mute;
+    }
+  }, [mute]);
+
+  // Always silence & release all video elements on unmount (route change)
+  useEffect(() => {
+    return () => {
+      if (medRef.current?.t === 'vid') {
+        stopVideoEl(medRef.current.el);
+      }
+      medRef.current = null;
+      stopVideoEl(exportVideoRef.current);
+      exportVideoRef.current = null;
+    };
+  }, [stopVideoEl]);
+
   // Load selected background (image or video)
   useEffect(() => {
-    if (studioMode !== 'video') return;
     if (medRef.current?.t === 'vid') {
-      medRef.current.el.pause();
+      stopVideoEl(medRef.current.el);
     }
     medRef.current = null;
+    if (studioMode !== 'video') return;
     if (!opts.bg || opts.look !== 'horizon') {
       paintPreview();
       return;
@@ -144,6 +178,7 @@ export const CertificatePage: React.FC = () => {
     }
 
     let cancelled = false;
+    let createdVideo: HTMLVideoElement | null = null;
     const useCors = needsCors(item.u);
     if (item.t === 'img') {
       const im = new Image();
@@ -156,14 +191,18 @@ export const CertificatePage: React.FC = () => {
       im.src = item.u;
     } else {
       const v = document.createElement('video');
+      createdVideo = v;
       if (useCors) v.crossOrigin = 'anonymous';
-      v.muted = mute;
+      v.muted = muteRef.current;
       v.loop = true;
       v.playsInline = true;
       v.autoplay = true;
       v.preload = 'auto';
       v.onloadeddata = () => {
-        if (cancelled) return;
+        if (cancelled) {
+          stopVideoEl(v);
+          return;
+        }
         medRef.current = { t: 'vid', el: v, src: item.u, cors: useCors };
         v.play().catch(() => {});
         paintPreview();
@@ -173,8 +212,15 @@ export const CertificatePage: React.FC = () => {
 
     return () => {
       cancelled = true;
+      if (createdVideo) {
+        stopVideoEl(createdVideo);
+      }
+      if (medRef.current?.t === 'vid') {
+        stopVideoEl(medRef.current.el);
+        medRef.current = null;
+      }
     };
-  }, [studioMode, opts.bg, opts.look, allBgs, mute, paintPreview]);
+  }, [studioMode, opts.bg, opts.look, allBgs, paintPreview, stopVideoEl]);
 
   // Animation loop when video background or horizon preview is active
   useEffect(() => {
@@ -279,6 +325,7 @@ export const CertificatePage: React.FC = () => {
     const W = Math.round(cert2Dims.w * s) & ~1;
     const Hp = Math.round(cert2Dims.h * s) & ~1;
     const v = document.createElement('video');
+    exportVideoRef.current = v;
     if (m.cors) v.crossOrigin = 'anonymous';
     v.playsInline = true;
     v.preload = 'auto';
@@ -431,7 +478,10 @@ export const CertificatePage: React.FC = () => {
     } finally {
       setIsRecording(false);
       setStatusMsg('');
-      v.pause();
+      stopVideoEl(v);
+      if (exportVideoRef.current === v) {
+        exportVideoRef.current = null;
+      }
       ac?.close().catch(() => {});
     }
   };
