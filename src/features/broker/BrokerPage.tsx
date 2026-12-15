@@ -1054,15 +1054,37 @@ export const BrokerPage: React.FC = () => {
                 </button>
               </div>
 
-              <div className="sm" style={{ fontSize: 12, lineHeight: 1.6 }}>
-                <b>Panduan Singkat 3 Langkah:</b>
-                <br />
-                1. Salin file script ke folder <code>MQL5/Experts</code> (atau <code>MQL4/Experts</code> / cTrader Automate), lalu Compile.
-                <br />
-                2. Di MetaTrader buka <b>Tools → Options → Expert Advisors</b> → centang <b>Allow WebRequest for listed URL</b> dan masukkan URL Webhook di atas.
-                <br />
-                3. Pasang EA ke 1 chart apa saja — setiap kali posisi ditutup, trade langsung masuk ke RTJ secara real-time.
-              </div>
+              {BROKER_PLATFORM_GUIDES[createdToken.platform] && (
+                <div className="guide-acc">
+                  <div className="guide-acc-body" style={{ paddingTop: 12 }}>
+                    <div style={{ fontWeight: 600, fontSize: 12.5, marginBottom: 8 }}>
+                      {L(
+                        `Panduan Lengkap Pemasangan ${createdToken.platform}:`,
+                        `Complete ${createdToken.platform} Setup Steps:`
+                      )}
+                    </div>
+                    <ol style={{ margin: '0 0 8px', paddingLeft: 18 }}>
+                      {(L('id', 'en') === 'id'
+                        ? BROKER_PLATFORM_GUIDES[createdToken.platform].stepsId
+                        : BROKER_PLATFORM_GUIDES[createdToken.platform].stepsEn
+                      ).map((step, i) => (
+                        <li key={i} style={{ marginBottom: 4 }}>
+                          {step}
+                        </li>
+                      ))}
+                    </ol>
+                    {BROKER_PLATFORM_GUIDES[createdToken.platform].tipId && (
+                      <div className="sm" style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 6 }}>
+                        {L(
+                          BROKER_PLATFORM_GUIDES[createdToken.platform].tipId!,
+                          BROKER_PLATFORM_GUIDES[createdToken.platform].tipEn ||
+                            BROKER_PLATFORM_GUIDES[createdToken.platform].tipId!
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <form onSubmit={handleCreateWebhook} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1099,6 +1121,15 @@ export const BrokerPage: React.FC = () => {
                             <li key={idx}>{st}</li>
                           ))}
                         </ol>
+                        {BROKER_PLATFORM_GUIDES[selectedPlatform.name].tipId && (
+                          <div className="sm" style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 8 }}>
+                            {L(
+                              BROKER_PLATFORM_GUIDES[selectedPlatform.name].tipId!,
+                              BROKER_PLATFORM_GUIDES[selectedPlatform.name].tipEn ||
+                                BROKER_PLATFORM_GUIDES[selectedPlatform.name].tipId!
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
