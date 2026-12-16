@@ -45,7 +45,8 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
             <span className="rtj-lp-brand-logo">
               <img src="/icons/RTJ.jpeg" alt="RTJ" />
             </span>
-            <span>{LANDING_NAV.brandName}</span>
+            <span className="rtj-lp-brand-full">{LANDING_NAV.brandName}</span>
+            <span className="rtj-lp-brand-short" aria-hidden="true">RTJ</span>
           </a>
 
           <nav className="rtj-lp-nav-pill" aria-label="Landing Navigation">
@@ -101,11 +102,11 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
                 </button>
                 <button
                   type="button"
-                  className="rtj-lp-btn-primary"
-                  style={{ padding: '8px 16px', fontSize: 13 }}
+                  className="rtj-lp-btn-primary rtj-lp-nav-cta"
                   onClick={() => onOpenAuth('register')}
                 >
-                  {L('Mulai Gratis', 'Start Free')}
+                  <span className="rtj-lp-cta-full">{L('Mulai Gratis', 'Start Free')}</span>
+                  <span className="rtj-lp-cta-short" aria-hidden="true">{L('Mulai', 'Start')}</span>
                 </button>
               </>
             )}

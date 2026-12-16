@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -40,7 +41,7 @@ export const Modal: React.FC<ModalProps> = ({
               ? 'shr'
               : '';
 
-  return (
+  const node = (
     <div
       className="modal"
       role="dialog"
@@ -51,16 +52,7 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <div className={`mb ${sizeClass}`}>
         {title && (
-          <div
-            className="mh"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              marginBottom: 14,
-            }}
-          >
+          <div className="mh">
             <h3 style={{ margin: 0, fontSize: 16 }}>{title}</h3>
             <button
               type="button"
@@ -72,8 +64,11 @@ export const Modal: React.FC<ModalProps> = ({
             </button>
           </div>
         )}
-        {children}
+        <div className="mb-body">{children}</div>
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return node;
+  return createPortal(node, document.body);
 };

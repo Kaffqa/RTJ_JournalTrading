@@ -67,8 +67,8 @@ export const AnalyticsPage: React.FC = () => {
 
   return (
     <div>
-      <div className="row sp" style={{ marginBottom: 14 }}>
-        <div className="seg">
+      <div className="row sp an-controls" style={{ marginBottom: 14 }}>
+        <div className="seg an-tabs">
           {(
             [
               ['overview', L('Ringkasan', 'Overview')],
@@ -86,11 +86,11 @@ export const AnalyticsPage: React.FC = () => {
             </button>
           ))}
         </div>
-        <div className="row" style={{ gap: 10 }}>
-          <span className="sm">
+        <div className="row an-period-row" style={{ gap: 8 }}>
+          <span className="sm an-count">
             {periodTrades.length} / {trades.length} {L('trade', 'trades')}
           </span>
-          <div className="seg">
+          <div className="seg an-period-seg">
             {(
               [
                 ['7d', L('7H', '7D')],

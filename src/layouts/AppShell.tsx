@@ -20,6 +20,7 @@ import {
   LogOut,
   Menu,
   Megaphone,
+  MessageCircle,
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
@@ -263,18 +264,6 @@ export const AppShell: React.FC = () => {
 
   return (
     <>
-      <button
-        className={`mbtn ${mobileOpen ? 'on' : ''}`}
-        type="button"
-        aria-label="Menu"
-        aria-expanded={mobileOpen}
-        onClick={() => setMobileOpen((v) => !v)}
-      >
-        <span />
-        <span />
-        <span />
-      </button>
-
       <div id="app">
         <aside className={`app-sb ${mini ? 'mini' : ''} ${mobileOpen ? 'open' : ''}`}>
           <div className="sb-top-row">
@@ -299,6 +288,16 @@ export const AppShell: React.FC = () => {
               aria-label={mini ? L('Perluas Sidebar', 'Expand Sidebar') : L('Ciutkan Sidebar', 'Collapse Sidebar')}
             >
               {mini ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            </button>
+
+            <button
+              type="button"
+              className="ib sb-mobile-close"
+              onClick={() => setMobileOpen(false)}
+              title={L('Tutup menu', 'Close menu')}
+              aria-label={L('Tutup menu', 'Close menu')}
+            >
+              <X size={16} />
             </button>
           </div>
 
@@ -492,11 +491,20 @@ export const AppShell: React.FC = () => {
             </button>
             <button
               type="button"
-              className="btn y"
+              className="btn y app-hdr-add-btn"
               onClick={() => navigate('/app/add')}
               title={L('Tambah Trade', 'Add Trade')}
             >
               <span>+</span> <span className="hl">{L('Tambah Trade', 'Add Trade')}</span>
+            </button>
+            <button
+              type="button"
+              className="ib app-hdr-support-btn"
+              title={L('Bantuan & Support', 'Help & Support')}
+              aria-label={L('Bantuan & Support', 'Help & Support')}
+              onClick={() => openSupport('auto')}
+            >
+              <MessageCircle size={16} />
             </button>
             <button
               type="button"
@@ -731,7 +739,12 @@ export const AppShell: React.FC = () => {
           <NotebookPen size={18} />
           <span>{L('Catatan', 'Notes')}</span>
         </NavLink>
-        <button type="button" onClick={() => setMobileOpen((v) => !v)}>
+        <button
+          type="button"
+          className={mobileOpen ? 'on' : ''}
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((v) => !v)}
+        >
           <Menu size={18} />
           <span>Menu</span>
         </button>

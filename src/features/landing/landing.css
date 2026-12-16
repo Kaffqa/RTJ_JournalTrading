@@ -177,6 +177,16 @@ body:has(.rtj-lp-root) {
   white-space: nowrap;
 }
 
+.rtj-lp-brand-short,
+.rtj-lp-cta-short {
+  display: none;
+}
+
+.rtj-lp-nav-cta {
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
 .rtj-lp-brand-logo {
   width: 30px;
   height: 30px;
@@ -468,6 +478,8 @@ body:has(.rtj-lp-root) {
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .rtj-lp-hero-title {
@@ -1225,22 +1237,38 @@ body:has(.rtj-lp-root) {
 
 @media (max-width: 640px) {
   .rtj-lp-hero {
-    padding-top: 96px;
-    padding-bottom: 44px;
+    padding-top: 26px;
+    padding-bottom: 40px;
   }
   .rtj-lp-section {
-    padding: 52px 0;
+    padding: 46px 0;
+  }
+  .rtj-lp-hero-badge {
+    max-width: 100%;
+    padding: 4px 11px 4px 5px;
+    gap: 7px;
+    font-size: 11px;
+    margin-bottom: 16px;
+  }
+  .rtj-lp-hero-badge-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .rtj-lp-hero-title {
-    font-size: clamp(28px, 8.2vw, 40px);
+    font-size: clamp(27px, 7.8vw, 38px);
     line-height: 1.12;
   }
   .rtj-lp-hero-sub {
-    font-size: 14.5px;
+    font-size: 14px;
+    margin-bottom: 22px;
   }
   .rtj-lp-mobile-menu-btn {
-    min-width: 44px;
-    min-height: 44px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+    justify-content: center;
   }
   .rtj-lp-mobile-drawer a {
     min-height: 44px;
@@ -1251,9 +1279,17 @@ body:has(.rtj-lp-root) {
   .rtj-lp-feat-grid,
   .rtj-lp-guard-grid,
   .rtj-lp-wf-grid,
-  .rtj-lp-pricing-grid,
-  .rtj-lp-footer-grid {
+  .rtj-lp-pricing-grid {
     grid-template-columns: 1fr;
+  }
+  .rtj-lp-mini-kpis {
+    gap: 6px;
+  }
+  .rtj-lp-mini-stat {
+    padding: 8px;
+  }
+  .rtj-lp-mini-stat b {
+    font-size: 13.5px;
   }
   .rtj-lp-trip-card.left:hover,
   .rtj-lp-trip-card.right:hover {
@@ -1264,16 +1300,78 @@ body:has(.rtj-lp-root) {
     display: none;
   }
   .rtj-lp-nav-bar {
-    padding: 7px 10px 7px 12px;
-    gap: 8px;
+    padding: 6px 8px 6px 10px;
+    gap: 6px;
   }
   .rtj-lp-brand {
-    font-size: 13px;
-    gap: 8px;
+    min-width: 0;
+    flex: 1;
+    font-size: 12px;
+    gap: 7px;
   }
-  .rtj-lp-brand-logo {
+  .rtj-lp-brand span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rtj-lp-brand-short,
+.rtj-lp-cta-short {
+  display: none;
+}
+
+.rtj-lp-nav-cta {
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
+.rtj-lp-brand-logo {
     width: 26px;
     height: 26px;
+  }
+  .rtj-lp-nav-actions {
+    gap: 6px;
+  }
+  .rtj-lp-nav-actions .rtj-lp-btn-primary {
+    padding: 7px 12px !important;
+    font-size: 12px !important;
+  }
+  .rtj-lp-mobile-menu-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .rtj-lp-beam {
+    opacity: 0.28;
+  }
+  .rtj-lp-hero-badge {
+    max-width: 100%;
+    padding: 4px 11px 4px 5px;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .rtj-lp-hero-badge-pill {
+    font-size: 10px;
+    padding: 2px 8px;
+  }
+  .rtj-lp-footer {
+    padding: 36px 0 28px;
+  }
+  .rtj-lp-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+    margin-bottom: 20px;
+  }
+  .rtj-lp-footer-grid > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .rtj-lp-footer-grid > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .rtj-lp-footer-grid > div:last-child ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px 14px;
   }
   .rtj-lp-footer-bottom {
     flex-direction: column;
@@ -1291,6 +1389,17 @@ body:has(.rtj-lp-root) {
     width: 100%;
     min-height: 44px;
     justify-content: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .rtj-lp-brand-full,
+  .rtj-lp-cta-full {
+    display: none;
+  }
+  .rtj-lp-brand-short,
+  .rtj-lp-cta-short {
+    display: inline;
   }
 }
 
