@@ -38,8 +38,8 @@ export const UNIFIED_PLANS: PlanDefinition[] = [
       ['Export CSV / JSON, data selalu milikmu', 'Export CSV / JSON, your data stays yours'],
     ],
     footnote: [
-      'Upgrade kapan saja sesuai kebutuhan trading Anda.',
-      'Upgrade anytime as your trading grows.',
+      'Pengguna baru mendapat 14 hari akses penuh Pro gratis tanpa kartu kredit, lalu otomatis kembali ke Free.',
+      'New users get 14 days of full Pro access free with no credit card, then automatically switch to Free.',
     ],
   },
   {

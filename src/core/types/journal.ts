@@ -139,6 +139,8 @@ export interface AppSettings {
   plan: PlanId;
   bill: BillingCycle;
   since: number;
+  trialEndsAt?: number;
+  isTrialActive?: boolean;
   currentPeriodEnd?: number | null;
   isLifetimeActive?: boolean;
   subStatus?: 'active' | 'expired' | 'canceled';

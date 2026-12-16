@@ -139,6 +139,14 @@ export const AppShell: React.FC = () => {
   const cmdInputRef = useRef<HTMLInputElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
 
+  const isTrialActive = Boolean(state.settings.isTrialActive);
+  const trialDaysLeft = useMemo(() => {
+    if (!isTrialActive || !state.settings.trialEndsAt) return 0;
+    const rem = state.settings.trialEndsAt - Date.now();
+    if (rem <= 0) return 0;
+    return Math.max(1, Math.ceil(rem / (24 * 60 * 60 * 1000)));
+  }, [isTrialActive, state.settings.trialEndsAt]);
+
   const renewalBannerInfo = useMemo(() => {
     if (
       !user ||
@@ -151,15 +159,17 @@ export const AppShell: React.FC = () => {
       return null;
     }
     const remainingMs = currentPeriodEnd - Date.now();
-    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-    if (remainingMs < 0 || remainingMs > sevenDaysMs) return null;
-    const key = String(currentPeriodEnd);
+    const thresholdDays = isTrialActive ? 5 : 7;
+    const thresholdMs = thresholdDays * 24 * 60 * 60 * 1000;
+    if (remainingMs < 0 || remainingMs > thresholdMs) return null;
+    const key = `${isTrialActive ? 'trial' : 'paid'}:${currentPeriodEnd}`;
     if (dismissedRenewalKey === key) return null;
     const daysLeft = Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
     return {
       key,
+      isTrial: isTrialActive,
       daysLeft,
-      planLabel: currentPlan === 'pro' ? 'Pro' : 'Plus',
+      planLabel: isTrialActive ? 'Pro Trial' : currentPlan === 'pro' ? 'Pro' : 'Plus',
       planId: currentPlan as 'plus' | 'pro',
       bill: (currentBill === 'year' ? 'year' : 'month') as 'month' | 'year',
       expiryDateStr: new Date(currentPeriodEnd).toLocaleDateString('id-ID', {
@@ -395,6 +405,23 @@ export const AppShell: React.FC = () => {
                       >
                         FREE
                       </button>
+                    ) : isTrialActive ? (
+                      <button
+                        type="button"
+                        className="pill w"
+                        style={{
+                          fontSize: 9.5,
+                          padding: '1px 7px',
+                          cursor: 'pointer',
+                        }}
+                        title={L(
+                          `Pro Trial aktif (${trialDaysLeft} hari tersisa) — klik untuk upgrade`,
+                          `Pro Trial active (${trialDaysLeft} day(s) left) — click to upgrade`
+                        )}
+                        onClick={() => openCheckout('pro', 'month')}
+                      >
+                        {L(`TRIAL · ${trialDaysLeft}H`, `TRIAL · ${trialDaysLeft}D`)}
+                      </button>
                     ) : (
                       <span className="pill w" style={{ fontSize: 9.5, padding: '1px 6px' }}>
                         {state.settings.isLifetimeActive
@@ -554,16 +581,26 @@ export const AppShell: React.FC = () => {
                   <CalendarClock size={16} style={{ color: '#F59E0B', flexShrink: 0 }} />
                   <div style={{ fontSize: 13, lineHeight: 1.45 }}>
                     <b>
-                      {L(
-                        `Paket ${renewalBannerInfo.planLabel} berakhir dalam ${renewalBannerInfo.daysLeft} hari (${renewalBannerInfo.expiryDateStr})`,
-                        `Your ${renewalBannerInfo.planLabel} plan expires in ${renewalBannerInfo.daysLeft} day(s) (${renewalBannerInfo.expiryDateStr})`
-                      )}
+                      {renewalBannerInfo.isTrial
+                        ? L(
+                            `Masa Pro Trial berakhir dalam ${renewalBannerInfo.daysLeft} hari (${renewalBannerInfo.expiryDateStr})`,
+                            `Your Pro Trial ends in ${renewalBannerInfo.daysLeft} day(s) (${renewalBannerInfo.expiryDateStr})`
+                          )
+                        : L(
+                            `Paket ${renewalBannerInfo.planLabel} berakhir dalam ${renewalBannerInfo.daysLeft} hari (${renewalBannerInfo.expiryDateStr})`,
+                            `Your ${renewalBannerInfo.planLabel} plan expires in ${renewalBannerInfo.daysLeft} day(s) (${renewalBannerInfo.expiryDateStr})`
+                          )}
                     </b>
                     <span className="sm" style={{ marginLeft: 8 }}>
-                      {L(
-                        'Tanpa auto-debit · perpanjang sekarang dan sisa hari otomatis ditambahkan.',
-                        'No auto-debit · renew now and remaining days stack automatically.'
-                      )}
+                      {renewalBannerInfo.isTrial
+                        ? L(
+                            'Tanpa auto-debit · upgrade ke Pro sekarang dan sisa hari trial ikut ditambahkan, atau otomatis kembali ke Free.',
+                            'No auto-debit · upgrade to Pro now to keep remaining trial days, or automatically switch to Free.'
+                          )
+                        : L(
+                            'Tanpa auto-debit · perpanjang sekarang dan sisa hari otomatis ditambahkan.',
+                            'No auto-debit · renew now and remaining days stack automatically.'
+                          )}
                     </span>
                   </div>
                 </div>
@@ -574,7 +611,9 @@ export const AppShell: React.FC = () => {
                     style={{ padding: '6px 12px', fontSize: 12 }}
                     onClick={() => openCheckout(renewalBannerInfo.planId, renewalBannerInfo.bill)}
                   >
-                    {L('Perpanjang Sekarang', 'Renew Now')}
+                    {renewalBannerInfo.isTrial
+                      ? L('Upgrade Sekarang', 'Upgrade Now')
+                      : L('Perpanjang Sekarang', 'Renew Now')}
                   </button>
                   <button
                     type="button"

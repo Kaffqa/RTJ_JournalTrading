@@ -29,7 +29,7 @@ function createTestBackend() {
 }
 
 describe("RTJ Convex Backend: Auth, Isolation, Invariants & Migration", () => {
-  it("signs up user via Email/Password and auto-provisions My Account on Pure Free plan", async () => {
+  it("signs up user via Email/Password and auto-provisions My Account on 14-day Pro Reverse Trial", async () => {
     const t = createTestBackend();
     const res = await t.mutation(api.auth.signUpWithEmailPassword, {
       name: "Alice Trader",
@@ -46,8 +46,9 @@ describe("RTJ Convex Backend: Auth, Isolation, Invariants & Migration", () => {
     expect(viewer).not.toBeNull();
     expect(viewer!.user.email).toBe("alice@example.com");
     expect(viewer!.user.role).toBe("USER");
-    expect(viewer!.settings.plan).toBe("free");
-    expect(viewer!.settings.isTrialActive).toBe(false);
+    expect(viewer!.settings.plan).toBe("pro");
+    expect(viewer!.settings.isTrialActive).toBe(true);
+    expect(viewer!.settings.trialEndsAt).toBeGreaterThan(Date.now() + 13 * 86_400_000);
 
     const workspace = await asAlice.query(api.trades.getWorkspaceData, {});
     expect(workspace).not.toBeNull();
@@ -500,6 +501,17 @@ describe("RTJ Convex Backend: Auth, Isolation, Invariants & Migration", () => {
     if (signup.status !== "complete") throw new Error("Expected signup complete");
     const asBudi = t.withIdentity(sessionIdentity(signup.tokens));
 
+    // Expire initial 14-day trial so we test post-trial Free Soft Lock limits
+    await t.run(async (ctx) => {
+      const sub = await ctx.db
+        .query("subscriptions")
+        .filter((q) => q.eq(q.field("status"), "trial"))
+        .first();
+      if (sub) {
+        await ctx.db.patch(sub._id, { status: "active", planId: "free", trialEndsAt: 0 });
+      }
+    });
+
     // Free user: 1 account max (My Account exists -> 2nd blocked)
     await expect(
       asBudi.mutation(api.accounts.saveAccount, {
@@ -850,6 +862,17 @@ describe("RTJ Convex Backend: Auth, Isolation, Invariants & Migration", () => {
     await expect(asUser.query(api.admin.listUsers, {})).rejects.toThrow();
     await expect(asUser.query(api.support.adminListThreads, {})).rejects.toThrow();
 
+    // Expire regular user's initial 14-day trial before testing Admin Grant -> Revoke -> Free
+    await t.run(async (ctx) => {
+      const sub = await ctx.db
+        .query("subscriptions")
+        .withIndex("by_user", (q) => q.eq("userId", regularUserId))
+        .first();
+      if (sub) {
+        await ctx.db.patch(sub._id, { status: "active", planId: "free", trialEndsAt: 0 });
+      }
+    });
+
     // Admin grants Pro 30d to regular user -> user immediately becomes Pro
     const grantId = await asAdmin.mutation(api.admin.grantFreeAccess, {
       targetUserId: regularUserId,
@@ -1103,6 +1126,23 @@ describe("RTJ Convex Backend: Auth, Isolation, Invariants & Migration", () => {
     });
     if (s.status !== "complete") throw new Error("Expected signup");
     const asUser = t.withIdentity(sessionIdentity(s.tokens));
+
+    // Expire initial 14-day trial so user is on Free tier before testing Soft Pause
+    await t.run(async (ctx) => {
+      const u = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", "pro.sync@example.com"))
+        .first();
+      if (u) {
+        const sub = await ctx.db
+          .query("subscriptions")
+          .withIndex("by_user", (q) => q.eq("userId", u._id))
+          .first();
+        if (sub) {
+          await ctx.db.patch(sub._id, { status: "active", planId: "free", trialEndsAt: 0 });
+        }
+      }
+    });
 
     // Free user cannot create webhook connection
     await expect(
@@ -1737,5 +1777,119 @@ describe("RTJ Convex Backend: Auth, Isolation, Invariants & Migration", () => {
         method: "qris",
       })
     ).rejects.toThrow(/Terlalu banyak|RATE_LIMITED/i);
+  });
+
+  it("supports 14-day Pro Reverse Trial lifecycle, early Plus/Pro upgrade, and H-3 reminder cron", async () => {
+    const t = createTestBackend();
+    const s1 = await t.mutation(api.auth.signUpWithEmailPassword, {
+      name: "Trial User One",
+      username: "trial_one",
+      email: "trial.one@example.com",
+      password: "TrialPassword#2026",
+    });
+    if (s1.status !== "complete") throw new Error("Expected signup");
+    const asOne = t.withIdentity(sessionIdentity(s1.tokens));
+    const v1 = await asOne.query(api.users.getViewerBundle, {});
+    expect(v1?.settings.plan).toBe("pro");
+    expect(v1?.settings.isTrialActive).toBe(true);
+    const initialTrialEnd = v1!.settings.trialEndsAt;
+
+    // During trial, user can create >1 account (Pro feature)
+    await asOne.mutation(api.accounts.saveAccount, {
+      oldName: null,
+      newName: "Prop Funded 100K",
+      bal: 100000,
+      dd: 10000,
+      type: "Funded Account",
+      ddType: "trailing",
+      target: 8000,
+    });
+
+    // During trial, user is ALLOWED to checkout Plus (exempt from active-Pro downgrade block)
+    const plusPrep = await asOne.mutation(internal.billing.preparePaymentContext, {
+      planId: "plus",
+      bill: "month",
+      method: "qris",
+    });
+    expect(plusPrep.reused).toBe(false);
+
+    // Early upgrade to Pro during trial preserves remaining trial days
+    const proPrep = await asOne.mutation(internal.billing.preparePaymentContext, {
+      planId: "pro",
+      bill: "month",
+      method: "qris",
+    });
+    if (proPrep.reused) throw new Error("Expected fresh invoice");
+    await t.mutation(internal.billing.recordPendingPayment, {
+      userId: v1!.user.id,
+      invoiceNumber: proPrep.invoiceNumber,
+      planId: "pro",
+      bill: "month",
+      amount: proPrep.finalAmount,
+      originalAmount: proPrep.originalAmount,
+      discountAmount: proPrep.discountAmount,
+      method: "qris",
+      channel: "qris",
+      expiresAt: Date.now() + 900_000,
+    });
+    await t.mutation(internal.billing.applyMidtransNotification, {
+      orderId: proPrep.invoiceNumber,
+      transactionStatus: "settlement",
+      rawGrossAmount: `${proPrep.finalAmount}.00`,
+    });
+
+    const afterPro = await asOne.query(api.users.getViewerBundle, {});
+    expect(afterPro?.settings.plan).toBe("pro");
+    expect(afterPro?.settings.isTrialActive).toBe(false);
+    // Remaining ~14d trial + 30d paid = ~44d
+    expect(afterPro?.settings.currentPeriodEnd).toBeGreaterThanOrEqual(
+      initialTrialEnd + 29 * 86_400_000
+    );
+
+    // Second user: test H-3 reminder & expiry transition via lifecycle cron
+    const s2 = await t.mutation(api.auth.signUpWithEmailPassword, {
+      name: "Trial User Two",
+      username: "trial_two",
+      email: "trial.two@example.com",
+      password: "TrialPassword#2026",
+    });
+    if (s2.status !== "complete") throw new Error("Expected signup");
+    const asTwo = t.withIdentity(sessionIdentity(s2.tokens));
+    const v2 = await asTwo.query(api.users.getViewerBundle, {});
+    const now = Date.now();
+    const twoDaysLeft = now + 2 * 86_400_000;
+
+    await t.run(async (ctx) => {
+      const sub = await ctx.db
+        .query("subscriptions")
+        .withIndex("by_user", (q) => q.eq("userId", v2!.user.id))
+        .first();
+      if (sub) {
+        await ctx.db.patch(sub._id, { trialEndsAt: twoDaysLeft });
+      }
+    });
+
+    // Cron sends H-3 reminder once (idempotent)
+    const r1 = await t.mutation(internal.billing.processSubscriptionLifecycle, {});
+    expect(r1.remindersSent).toBeGreaterThanOrEqual(1);
+    const r2 = await t.mutation(internal.billing.processSubscriptionLifecycle, {});
+    expect(r2.remindersSent).toBe(0);
+
+    // Expire trial -> cron transitions to Free cleanly
+    await t.run(async (ctx) => {
+      const sub = await ctx.db
+        .query("subscriptions")
+        .withIndex("by_user", (q) => q.eq("userId", v2!.user.id))
+        .first();
+      if (sub) {
+        await ctx.db.patch(sub._id, { trialEndsAt: now - 5_000 });
+      }
+    });
+    const r3 = await t.mutation(internal.billing.processSubscriptionLifecycle, {});
+    expect(r3.expiredCount).toBeGreaterThanOrEqual(1);
+
+    const v2After = await asTwo.query(api.users.getViewerBundle, {});
+    expect(v2After?.settings.plan).toBe("free");
+    expect(v2After?.settings.isTrialActive).toBe(false);
   });
 });

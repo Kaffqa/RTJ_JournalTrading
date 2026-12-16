@@ -83,7 +83,7 @@ export const LANDING_HERO = {
     'Satu ruang kerja cepat untuk auto-sync MT5/MT4/cTrader & Crypto/IBKR, catat via suara/CSV, jaga batas drawdown Prop Firm, audit psikologi, dan cetak sertifikat performa.',
     'One fast workspace for real-time MT5/MT4/cTrader & Crypto/IBKR auto-sync, voice/CSV capture, Prop Firm drawdown guard, psychology audits, and performance certificates.',
   ] as BiText,
-  primaryCta: ['Mulai Gratis Sekarang', 'Start Free Now'] as BiText,
+  primaryCta: ['Coba Pro Gratis 14 Hari', 'Start 14-Day Free Pro Trial'] as BiText,
   secondaryCta: ['Lihat Fitur Utama', 'Explore Features'] as BiText,
   triptych: {
     leftCard: {
@@ -349,8 +349,8 @@ export const PRICING_SECTION = {
     'Start Free, Upgrade Only When You Outgrow It.',
   ] as BiText,
   subtitle: [
-    'Paket Free gratis selamanya tanpa komitmen. Upgrade ke Plus atau Pro kapan saja — data Anda tidak pernah dihapus.',
-    'The Free plan is free forever with zero commitment. Upgrade to Plus or Pro anytime—your data is never deleted.',
+    'Daftar gratis langsung dapat 14 hari akses penuh Pro tanpa kartu kredit. Setelah selesai, akun otomatis beralih ke paket Free — data Anda tidak pernah dihapus.',
+    'Sign up free and get 14 days of full Pro access with no credit card required. Afterwards your account automatically switches to Free—your data is never deleted.',
   ] as BiText,
 };
 
@@ -382,8 +382,8 @@ export const FAQ_SECTION = {
         'Can I get started without complex setup?',
       ],
       a: [
-        'Ya. Daftar dalam 10 detik lewat Google OAuth atau Email/Password — akun trading awal Anda pada paket Free langsung siap dipakai dengan sinkronisasi cloud real-time.',
-        'Yes. Sign up in 10 seconds with Google OAuth or Email/Password—your initial Free trading account is provisioned instantly with real-time cloud sync.',
+        'Ya. Daftar dalam 10 detik lewat Google OAuth atau Email/Password — pengguna baru langsung mendapat 14 hari akses penuh Pro tanpa kartu kredit. Setelah 14 hari berakhir, akun otomatis beralih ke paket Free tanpa kehilangan satu pun data trade Anda.',
+        'Yes. Sign up in 10 seconds with Google OAuth or Email/Password—new users receive 14 days of full Pro access with no credit card required. After 14 days, your account automatically transitions to Free without deleting any trade data.',
       ],
     },
     {

@@ -444,13 +444,16 @@ export function calcPsychologyCorrelation(trades: Trade[]) {
   return { discTrades, emoTrades, dWr, eWr, dPnl, ePnl };
 }
 
-export const TRIAL_DAYS = 0;
+export const TRIAL_DAYS = 14;
 export const FREE_ACCOUNT_LIMIT = 1;
 export const PLUS_ACCOUNT_LIMIT = 3;
 export const FREE_STRATEGY_LIMIT = 5;
 const PLAN_RANK: Record<PlanId, number> = { free: 0, plus: 1, pro: 2 };
 
-export const calcTrialDaysLeft = (_sinceMs: number): number => 0;
+export const calcTrialDaysLeft = (trialEndsAtMs: number): number => {
+  if (!trialEndsAtMs || trialEndsAtMs <= Date.now()) return 0;
+  return Math.max(1, Math.ceil((trialEndsAtMs - Date.now()) / (24 * 60 * 60 * 1000)));
+};
 
 export const hasPlanAccess = (settings: AppSettings, minPlan: PlanId): boolean =>
   (PLAN_RANK[settings.plan] || 0) >= (PLAN_RANK[minPlan] || 0);

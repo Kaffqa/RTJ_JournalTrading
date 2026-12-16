@@ -43,7 +43,7 @@ export interface EffectiveAccessInfo {
   since: number;
   trialEndsAt: number;
   currentPeriodEnd: number | null;
-  isTrialActive: false;
+  isTrialActive: boolean;
   isLifetimeActive: boolean;
   subStatus: EffectiveSubStatus;
   hasLiveGrant: boolean;
@@ -103,6 +103,8 @@ export async function resolveEffectiveAccess(
   let paidLifetime = false;
   let subStatus: EffectiveSubStatus = "active";
   let currentPeriodEnd: number | null = subscription?.currentPeriodEnd ?? null;
+  let isTrialActive = false;
+  const trialEndsAt = subscription?.trialEndsAt ?? 0;
 
   if (subscription) {
     if (subscription.status === "canceled") {
@@ -122,8 +124,14 @@ export async function resolveEffectiveAccess(
         paidPlan = "free";
         subStatus = "expired";
       }
+    } else if (subscription.status === "trial" && trialEndsAt > now) {
+      // 14-Day Pro Reverse Trial: full Pro access until trialEndsAt
+      paidPlan = "pro";
+      isTrialActive = true;
+      subStatus = "active";
+      currentPeriodEnd = trialEndsAt;
     } else {
-      // Legacy "trial" or "free" rows operate as Pure Free without trial boost
+      // Expired trial or Pure Free row
       paidPlan = "free";
       subStatus = "active";
       currentPeriodEnd = null;
@@ -132,6 +140,8 @@ export async function resolveEffectiveAccess(
 
   const effectivePlan: PlanTier =
     PLAN_RANK[grantPlan] >= PLAN_RANK[paidPlan] ? grantPlan : paidPlan;
+
+  const isEffectiveTrial = isTrialActive && !hasLiveGrant && effectivePlan === "pro";
 
   const effectivePeriodEnd =
     effectivePlan === "free"
@@ -144,9 +154,9 @@ export async function resolveEffectiveAccess(
     plan: effectivePlan,
     bill: subscription?.bill ?? "month",
     since: subscription?.since ?? fallbackCreatedAt,
-    trialEndsAt: 0,
+    trialEndsAt: isEffectiveTrial ? trialEndsAt : 0,
     currentPeriodEnd: effectivePeriodEnd,
-    isTrialActive: false,
+    isTrialActive: isEffectiveTrial,
     isLifetimeActive: paidLifetime || grantLifetime,
     subStatus: hasLiveGrant ? "active" : subStatus,
     hasLiveGrant,

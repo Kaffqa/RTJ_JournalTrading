@@ -1,7 +1,7 @@
 import type { MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 
-export const TRIAL_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
+export const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
 export const DEFAULT_ACCOUNT_NAME = "My Account";
 
 export const DEFAULT_SERVER_SETTINGS = () => ({
@@ -96,9 +96,9 @@ export async function ensureInitialWorkspaceForUser(
       userId,
       planId: "free",
       bill: "month",
-      status: "active",
+      status: "trial",
       since: now,
-      trialEndsAt: 0,
+      trialEndsAt: now + TRIAL_DURATION_MS,
       updatedAt: now,
     });
   }

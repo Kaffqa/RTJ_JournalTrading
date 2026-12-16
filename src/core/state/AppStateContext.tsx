@@ -325,6 +325,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             plan: viewerBundle.settings.plan,
             bill: viewerBundle.settings.bill,
             since: viewerBundle.settings.since,
+            trialEndsAt: viewerBundle.settings.trialEndsAt,
+            isTrialActive: viewerBundle.settings.isTrialActive,
             currentPeriodEnd: viewerBundle.settings.currentPeriodEnd,
             isLifetimeActive: viewerBundle.settings.isLifetimeActive,
             subStatus: viewerBundle.settings.subStatus,

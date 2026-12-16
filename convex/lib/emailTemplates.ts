@@ -325,27 +325,33 @@ export function renderExpiryReminderEmail(params: {
   periodEnd: number;
   daysLeft: number;
   appUrl?: string;
+  isTrial?: boolean;
 }): { subject: string; html: string; text: string } {
   const safeName = escapeHtml(params.name || "Trader");
-  const planLabel = formatPlanCycleLabel(params.planId, params.bill);
+  const planLabel = params.isTrial
+    ? "Pro Trial 14 Hari"
+    : formatPlanCycleLabel(params.planId, params.bill);
   const safePlan = escapeHtml(planLabel);
   const expiryStr = formatWibDate(params.periodEnd);
   const safeAppUrl = escapeHtml((params.appUrl || "").trim());
   const daysText = params.daysLeft <= 1 ? "kurang dari 24 jam" : `${params.daysLeft} hari lagi`;
+  const ctaLabel = params.isTrial ? "Upgrade Paket Sekarang" : "Perpanjang Paket Sekarang";
 
   const ctaHtml = safeAppUrl
     ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:22px 0 8px;">
         <tr>
           <td align="center">
             <a href="${safeAppUrl}/app/settings" style="display:inline-block;padding:11px 24px;border-radius:10px;background-color:#F8FAFC;color:#070A12;font-size:13px;font-weight:700;text-decoration:none;">
-              Perpanjang Paket Sekarang
+              ${ctaLabel}
             </a>
           </td>
         </tr>
       </table>`
     : "";
 
-  const subject = `Pengingat: Paket ${params.planId === "pro" ? "Pro" : "Plus"} Anda Berakhir ${daysText} — Road To Journal`;
+  const subject = params.isTrial
+    ? `Pengingat: Masa Pro Trial Anda Berakhir ${daysText} — Road To Journal`
+    : `Pengingat: Paket ${params.planId === "pro" ? "Pro" : "Plus"} Anda Berakhir ${daysText} — Road To Journal`;
 
   const html = `<!doctype html>
 <html lang="id">

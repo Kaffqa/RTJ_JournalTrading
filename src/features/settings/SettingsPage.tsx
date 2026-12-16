@@ -988,6 +988,23 @@ export const SettingsPage: React.FC = () => {
                 </button>
               </div>
             )}
+            {state.settings.isTrialActive && (state.settings.trialEndsAt ?? 0) > 0 && (() => {
+              const endsAt = state.settings.trialEndsAt ?? 0;
+              const daysLeft = Math.max(1, Math.ceil((endsAt - Date.now()) / 86_400_000));
+              return (
+                <div className="alr gn row sp" style={{ gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+                  <div className="row" style={{ gap: 8 }}>
+                    <CheckCircle2 size={15} />
+                    <span>
+                      {L(
+                        `Pro Trial 14 Hari aktif hingga ${new Date(endsAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })} (${daysLeft} hari tersisa). Upgrade ke Pro sekarang dan sisa hari trial otomatis ditambahkan.`,
+                        `14-Day Pro Trial active until ${new Date(endsAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })} (${daysLeft} day(s) left). Upgrade to Pro early and remaining trial days stack automatically.`
+                      )}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
             {isLifetimeActive && (
               <div className="alr gn row" style={{ gap: 8, marginBottom: 14 }}>
                 <CheckCircle2 size={15} />
@@ -1006,7 +1023,8 @@ export const SettingsPage: React.FC = () => {
                     ? 'year'
                     : billingCycle;
                 const price = p.id === 'free' ? 0 : p.prices[bl] ?? p.prices.month;
-                const curPlan = state.settings.plan === p.id;
+                const isTrialProCard = Boolean(state.settings.isTrialActive) && p.id === 'pro';
+                const curPlan = state.settings.plan === p.id && !state.settings.isTrialActive;
                 const unit =
                   p.id === 'free'
                     ? L('/ selamanya', '/ forever')
@@ -1019,11 +1037,15 @@ export const SettingsPage: React.FC = () => {
                 return (
                   <div
                     key={p.id}
-                    className={`card stpc ${curPlan ? 'cur' : ''} ${p.id === 'plus' ? 'hl' : ''}`}
+                    className={`card stpc ${curPlan || isTrialProCard ? 'cur' : ''} ${p.id === 'plus' ? 'hl' : ''}`}
                   >
                     <div className="row sp">
                       <b>{p.name}</b>
-                      {curPlan && <span className="pill w">{L('Aktif', 'Active')}</span>}
+                      {isTrialProCard ? (
+                        <span className="pill w">{L('Trial Aktif', 'Trial Active')}</span>
+                      ) : curPlan ? (
+                        <span className="pill w">{L('Aktif', 'Active')}</span>
+                      ) : null}
                     </div>
                     <h3 className="stph">{L(p.headline[0], p.headline[1])}</h3>
                     <p className="sm" style={{ margin: '0 0 14px' }}>

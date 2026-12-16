@@ -432,7 +432,7 @@ export const preparePaymentContext = internalMutation({
         message: "Akun Anda sudah memiliki akses Pro Lifetime aktif.",
       });
     }
-    if (PLAN_RANK[access.plan] > PLAN_RANK[planId]) {
+    if (!access.isTrialActive && PLAN_RANK[access.plan] > PLAN_RANK[planId]) {
       throw new ConvexError({
         code: "CANNOT_DOWNGRADE_ACTIVE_PLAN",
         message:
@@ -766,8 +766,16 @@ export async function applyMidtransNotificationLogic(
           remainingPlusMs * (24999 / 49999)
         );
         nextPeriodEnd = now + cycleMs + convertedProBonusMs;
+      } else if (
+        existingSub &&
+        existingSub.status === "trial" &&
+        payment.planId === "pro" &&
+        existingSub.trialEndsAt > now
+      ) {
+        // Early upgrade to Pro during Reverse Trial preserves remaining trial days
+        nextPeriodEnd = existingSub.trialEndsAt + cycleMs;
       } else {
-        // New upgrade starts fresh cycle immediately
+        // New upgrade (or Plus during trial) starts fresh cycle immediately
         nextPeriodEnd = now + cycleMs;
       }
 
@@ -1215,6 +1223,65 @@ export async function processSubscriptionLifecycleLogic(
         periodEnd: sub.currentPeriodEnd,
         daysLeft,
         appUrl,
+      });
+
+      if (ctx.scheduler) {
+        await ctx.scheduler.runAfter(0, internal.emailSender.sendTransactionalEmailSafe, {
+          to: user.email,
+          subject: emailPayload.subject,
+          html: emailPayload.html,
+          text: emailPayload.text,
+        });
+      }
+      remindersSent += 1;
+    }
+  }
+
+  const trialSubs = await ctx.db
+    .query("subscriptions")
+    .withIndex("by_status", (q) => q.eq("status", "trial"))
+    .collect();
+
+  for (const sub of trialSubs) {
+    if (sub.trialEndsAt <= now) {
+      await ctx.db.patch(sub._id, {
+        status: "active",
+        planId: "free",
+        trialEndsAt: 0,
+        updatedAt: now,
+      });
+      expiredCount += 1;
+      continue;
+    }
+
+    const remainingMs = sub.trialEndsAt - now;
+    if (remainingMs <= threeDaysMs && sub.expiryReminderSentFor !== sub.trialEndsAt) {
+      const user = await ctx.db.get(sub.userId);
+      if (!user || !user.email || user.role === "SUPER_ADMIN") continue;
+
+      const grants = await ctx.db
+        .query("freeAccessGrants")
+        .withIndex("by_user", (q) => q.eq("userId", sub.userId))
+        .collect();
+      const hasLiveGrant = grants.some(
+        (g) => g.status === "active" && (g.expirationDate === undefined || g.expirationDate > now)
+      );
+      if (hasLiveGrant) continue;
+
+      await ctx.db.patch(sub._id, {
+        expiryReminderSentFor: sub.trialEndsAt,
+        updatedAt: now,
+      });
+
+      const daysLeft = Math.max(1, Math.ceil(remainingMs / DAY_MS));
+      const emailPayload = renderExpiryReminderEmail({
+        name: user.name || user.username || "Trader",
+        planId: "pro",
+        bill: "month",
+        periodEnd: sub.trialEndsAt,
+        daysLeft,
+        appUrl,
+        isTrial: true,
       });
 
       if (ctx.scheduler) {
