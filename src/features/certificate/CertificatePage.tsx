@@ -150,6 +150,16 @@ export const CertificatePage: React.FC = () => {
 
   // Always silence & release all video elements on unmount (route change)
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem('rtj_v3_onboard_manual');
+      const parsed = raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+      if (!parsed.review) {
+        localStorage.setItem('rtj_v3_onboard_manual', JSON.stringify({ ...parsed, review: true }));
+        window.dispatchEvent(new Event('rtj-onboarding-change'));
+      }
+    } catch {
+      // ignore storage restrictions
+    }
     return () => {
       if (medRef.current?.t === 'vid') {
         stopVideoEl(medRef.current.el);

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3 } from 'lucide-react';
 import {
@@ -26,6 +26,19 @@ export const AnalyticsPage: React.FC = () => {
   const [period, setPeriod] = useState<PeriodFilter>('all');
   const [sectionTab, setSectionTab] = useState<'overview' | 'sessions' | 'mindset'>('overview');
   const hasPlus = hasPlanAccess(state.settings, 'plus');
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('rtj_v3_onboard_manual');
+      const parsed = raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+      if (!parsed.review) {
+        localStorage.setItem('rtj_v3_onboard_manual', JSON.stringify({ ...parsed, review: true }));
+        window.dispatchEvent(new Event('rtj-onboarding-change'));
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+  }, []);
 
   const periodTrades = useMemo(
     () => filterTradesByPeriod(trades, period),

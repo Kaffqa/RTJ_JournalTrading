@@ -239,7 +239,12 @@ export const DashboardPage: React.FC = () => {
                 type="button"
                 className="btn sec"
                 style={{ padding: '5px 9px', fontSize: 11.5, flexShrink: 0 }}
-                onClick={() => navigate(step.path)}
+                onClick={() => {
+                  if (step.id === 'review' && !manualSteps.review) {
+                    toggleManualStep('review');
+                  }
+                  navigate(step.path);
+                }}
               >
                 <span>{step.cta}</span>
                 <ArrowRight size={12} />
