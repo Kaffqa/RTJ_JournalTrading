@@ -97,7 +97,7 @@ export const ShareReportContent: React.FC<{
       g.save();
       rr(0, 0, W, H, 30 * s);
       g.clip();
-      g.fillStyle = '#050a0c';
+      g.fillStyle = '#0a0a0c';
       g.fillRect(0, 0, W, H);
       const im = bgImgRef.current;
       if (im) {
@@ -108,16 +108,11 @@ export const ShareReportContent: React.FC<{
       }
       g.fillStyle = `rgba(0,0,0,${dim / 100})`;
       g.fillRect(0, 0, W, H);
-      const q = g.createRadialGradient(W * 0.9, H, 0, W * 0.9, H, W * 0.7);
-      q.addColorStop(0, 'rgba(19,248,161,.18)');
-      q.addColorStop(1, 'rgba(19,248,161,0)');
-      g.fillStyle = q;
-      g.fillRect(0, 0, W, H);
       g.restore();
 
       g.save();
       rr(1.5 * s, 1.5 * s, W - 3 * s, H - 3 * s, 30 * s);
-      g.strokeStyle = 'rgba(19,248,161,.35)';
+      g.strokeStyle = 'rgba(255,255,255,.16)';
       g.lineWidth = 2 * s;
       g.stroke();
       g.restore();
@@ -152,9 +147,9 @@ export const ShareReportContent: React.FC<{
       };
       const glass = (x: number, y: number, w: number, h: number, r: number) => {
         rr(x, y, w, h, r);
-        g.fillStyle = 'rgba(8,16,18,.58)';
+        g.fillStyle = 'rgba(10,10,12,.58)';
         g.fill();
-        g.strokeStyle = 'rgba(19,248,161,.26)';
+        g.strokeStyle = 'rgba(255,255,255,.14)';
         g.lineWidth = 1.5;
         g.stroke();
       };
@@ -179,7 +174,7 @@ export const ShareReportContent: React.FC<{
         const w = h + tw + 30;
         const x = xr - w;
         rr(x, y, w, h, h / 2);
-        g.fillStyle = 'rgba(8,14,16,.62)';
+        g.fillStyle = 'rgba(10,10,12,.62)';
         g.fill();
         g.strokeStyle = 'rgba(255,255,255,.16)';
         g.lineWidth = 1.5;

@@ -4,6 +4,7 @@ import {
   formatAmount,
   formatMoneySigned,
   sum,
+  type ScoreIndexResult,
 } from '@/core/calc/tradingMath';
 import { SymbolBadge } from '@/shared/symbols/SymbolBadge';
 import { InfoTip } from '@/shared/ui/Primitives';
@@ -361,5 +362,434 @@ export const EquityCurveChart: React.FC<{
         {tipContent}
       </div>
     </>
+  );
+};
+
+/* =====================================================================
+   DASHBOARD BENTO WIDGETS (4-Tier Monochrome Liquid Glass)
+   ===================================================================== */
+
+export const RrScaleCard: React.FC<{
+  label: string;
+  rrValue: string;
+  profitFactor: string;
+  infoTip?: string;
+  hintText: string;
+}> = ({ label, rrValue, profitFactor, infoTip, hintText }) => {
+  const numericRr = parseFloat(rrValue);
+  const clamped = Number.isFinite(numericRr) ? Math.max(0, Math.min(3, numericRr)) : 0;
+  const pct = (clamped / 3) * 100;
+  const tone = !Number.isFinite(numericRr)
+    ? 'var(--mu)'
+    : numericRr >= 1.5
+      ? 'var(--gn)'
+      : numericRr >= 1
+        ? 'var(--tx)'
+        : 'var(--rd)';
+
+  return (
+    <div className="card dash-kpi">
+      <div className="row sp" style={{ gap: 8 }}>
+        <div className="lab row" style={{ gap: 5 }}>
+          <span>{label}</span>
+          {infoTip && <InfoTip text={infoTip} label={label} />}
+        </div>
+        <span className="pill neu dash-pf-pill">
+          PF <b className="num">{profitFactor}</b>
+        </span>
+      </div>
+
+      <div className="dash-kpi-val num" style={{ color: Number.isFinite(numericRr) && numericRr > 0 ? 'var(--tx)' : 'var(--mu)' }}>
+        {Number.isFinite(numericRr) ? `${numericRr.toFixed(2)}R` : rrValue}
+      </div>
+
+      <div className="rr-track-wrap" aria-hidden="true">
+        <div className="rr-track">
+          <div
+            className="rr-track-fill"
+            style={{ width: `${pct.toFixed(1)}%`, background: tone }}
+          />
+          <span
+            className="rr-track-dot"
+            style={{ left: `${pct.toFixed(1)}%`, borderColor: tone }}
+          />
+        </div>
+        <div className="rr-ticks num">
+          <span>0</span>
+          <span>1R</span>
+          <span>2R</span>
+          <span>3R</span>
+        </div>
+      </div>
+
+      <div className="sm dash-kpi-foot">{hintText}</div>
+    </div>
+  );
+};
+
+export const WinRateRingCard: React.FC<{
+  label: string;
+  winRate: number;
+  wins: number;
+  losses: number;
+  total: number;
+  subtitle: string;
+}> = ({ label, winRate, wins, losses, total, subtitle }) => {
+  const clamped = Math.max(0, Math.min(100, Number(winRate) || 0));
+  const tickCount = 36;
+  const activeTicks = total > 0 ? Math.round((clamped / 100) * tickCount) : 0;
+  const ringColor = total === 0
+    ? 'var(--mu)'
+    : clamped >= 55
+      ? 'var(--gn)'
+      : clamped >= 45
+        ? 'var(--yl)'
+        : 'var(--rd)';
+  const totalWL = wins + losses;
+  const winBarPct = totalWL > 0 ? (wins / totalWL) * 100 : 0;
+  const lossBarPct = totalWL > 0 ? (losses / totalWL) * 100 : 0;
+
+  return (
+    <div className="card dash-kpi dash-wr-card">
+      <div className="wr-ring-wrap">
+        <svg className="wr-ring" viewBox="0 0 112 112" aria-label={`${label} ${clamped}%`}>
+          {Array.from({ length: tickCount }).map((_, i) => {
+            const angleDeg = (i / tickCount) * 360 - 90;
+            const isActive = i < activeTicks;
+            return (
+              <line
+                key={i}
+                x1="56"
+                y1="9"
+                x2="56"
+                y2="19"
+                stroke={isActive ? ringColor : 'var(--bd-2)'}
+                strokeWidth={isActive ? '2.6' : '2'}
+                strokeLinecap="round"
+                opacity={isActive ? 0.96 : 0.45}
+                transform={`rotate(${angleDeg} 56 56)`}
+              />
+            );
+          })}
+          <text x="56" y="57" textAnchor="middle" className="wr-ring-val num">
+            {total > 0 ? `${Math.round(clamped)}%` : '–'}
+          </text>
+          <text x="56" y="71" textAnchor="middle" className="wr-ring-lbl">
+            {label}
+          </text>
+        </svg>
+      </div>
+
+      <div className="wr-meta">
+        <div className="row sp" style={{ gap: 6 }}>
+          <span className="lab">Wins / Losses</span>
+          <span className="pill neu num" style={{ fontSize: 10.5, padding: '2px 8px' }}>
+            {subtitle}
+          </span>
+        </div>
+
+        <div className="wl-split-bar" aria-hidden="true">
+          <span
+            className="wl-split-win"
+            style={{ width: `${winBarPct.toFixed(1)}%` }}
+          />
+          <span
+            className="wl-split-loss"
+            style={{ width: `${lossBarPct.toFixed(1)}%` }}
+          />
+        </div>
+
+        <div className="row sp num" style={{ fontSize: 12.5 }}>
+          <span>
+            <b className="gn">{wins}W</b>
+            <span className="sm"> · {totalWL > 0 ? `${Math.round(winBarPct)}%` : '0%'}</span>
+          </span>
+          <span>
+            <b className="rd">{losses}L</b>
+            <span className="sm"> · {totalWL > 0 ? `${Math.round(lossBarPct)}%` : '0%'}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const AvgWinLossCard: React.FC<{
+  label: string;
+  winLabel: string;
+  lossLabel: string;
+  avgWin: number;
+  avgLoss: number;
+  winFormatted: string;
+  lossFormatted: string;
+  payoffLabel: string;
+  payoffValue: string;
+}> = ({
+  label,
+  winLabel,
+  lossLabel,
+  avgWin,
+  avgLoss,
+  winFormatted,
+  lossFormatted,
+  payoffLabel,
+  payoffValue,
+}) => {
+  const maxVal = Math.max(1, Math.abs(avgWin), Math.abs(avgLoss));
+  const winPct = avgWin > 0 ? Math.max(6, (Math.abs(avgWin) / maxVal) * 100) : 0;
+  const lossPct = avgLoss > 0 ? Math.max(6, (Math.abs(avgLoss) / maxVal) * 100) : 0;
+
+  return (
+    <div className="card dash-kpi">
+      <div className="row sp" style={{ gap: 8 }}>
+        <span className="lab">{label}</span>
+        <span className="pill neu dash-pf-pill">
+          {payoffLabel} <b className="num">{payoffValue}</b>
+        </span>
+      </div>
+
+      <div className="awl-rows">
+        <div className="awl-row">
+          <div className="row sp" style={{ fontSize: 12.5 }}>
+            <span className="sm">{winLabel}</span>
+            <b className="gn num">{winFormatted}</b>
+          </div>
+          <div className="awl-track">
+            <span className="awl-fill win" style={{ width: `${winPct.toFixed(1)}%` }} />
+          </div>
+        </div>
+
+        <div className="awl-row">
+          <div className="row sp" style={{ fontSize: 12.5 }}>
+            <span className="sm">{lossLabel}</span>
+            <b className="rd num">{lossFormatted}</b>
+          </div>
+          <div className="awl-track">
+            <span className="awl-fill loss" style={{ width: `${lossPct.toFixed(1)}%` }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export interface WeeklyDayPoint {
+  key: string;
+  shortLabel: string;
+  pnl: number;
+  count: number;
+  isToday: boolean;
+  isFuture: boolean;
+}
+
+export const WeeklyPulseCard: React.FC<{
+  title: string;
+  rangeLabel: string;
+  totalPnlFormatted: string;
+  totalPnlPositive: boolean;
+  hasAnyTrades: boolean;
+  weekTradesCount: number;
+  weekWinRate: number;
+  days: WeeklyDayPoint[];
+  emptyText: string;
+  tradesLabel: string;
+  winRateLabel: string;
+  formatDayPnl: (pnl: number) => string;
+}> = ({
+  title,
+  rangeLabel,
+  totalPnlFormatted,
+  totalPnlPositive,
+  hasAnyTrades,
+  weekTradesCount,
+  weekWinRate,
+  days,
+  emptyText,
+  tradesLabel,
+  winRateLabel,
+  formatDayPnl,
+}) => {
+  const maxAbs = Math.max(1, ...days.map((d) => Math.abs(d.pnl)));
+
+  return (
+    <div className="card dash-bento-card">
+      <div className="row sp" style={{ gap: 8 }}>
+        <b style={{ fontSize: 14 }}>{title}</b>
+        <span className="sm" style={{ fontSize: 11.5 }}>{rangeLabel}</span>
+      </div>
+
+      <div
+        className={`dash-wk-total num ${hasAnyTrades ? (totalPnlPositive ? 'gn' : 'rd') : ''}`}
+      >
+        {hasAnyTrades ? totalPnlFormatted : '–'}
+      </div>
+
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+        <span className="pill neu num" style={{ fontSize: 11, padding: '3px 9px' }}>
+          {tradesLabel} <b>{hasAnyTrades ? weekTradesCount : '–'}</b>
+        </span>
+        <span className="pill neu num" style={{ fontSize: 11, padding: '3px 9px' }}>
+          {winRateLabel} <b>{hasAnyTrades ? `${weekWinRate}%` : '–'}</b>
+        </span>
+      </div>
+
+      <div className="wk-strips">
+        {days.map((d) => {
+          const fillPct = d.count > 0 ? Math.max(14, Math.round((Math.abs(d.pnl) / maxAbs) * 100)) : 0;
+          const fillTone = d.pnl >= 0 ? 'win' : 'loss';
+          return (
+            <div
+              key={d.key}
+              className={`wk-col ${d.isToday ? 'today' : ''}`}
+              title={`${d.key}: ${d.count > 0 ? `${formatDayPnl(d.pnl)} (${d.count} trade)` : 'No trades'}`}
+            >
+              <div className={`wk-slot ${d.isFuture ? 'future' : ''}`}>
+                {d.count > 0 && (
+                  <div
+                    className={`wk-fill ${fillTone}`}
+                    style={{ height: `${fillPct}%` }}
+                  />
+                )}
+              </div>
+              <span className={`wk-day ${d.isToday ? 'today' : ''}`}>
+                {d.shortLabel}
+              </span>
+              {d.isToday && <span className="wk-today-dot" aria-hidden="true" />}
+            </div>
+          );
+        })}
+      </div>
+
+      {!hasAnyTrades && (
+        <div className="sm" style={{ fontSize: 11.5, marginTop: 10 }}>
+          {emptyText}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const MiniScoreRadarCard: React.FC<{
+  title: string;
+  score: ScoreIndexResult;
+  ctaLabel: string;
+  onOpenDetail: () => void;
+}> = ({ title, score, ctaLabel, onOpenDetail }) => {
+  const cx = 130;
+  const cy = 96;
+  const R = 64;
+  const N = score.ax.length;
+  const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / N;
+  const pt = (i: number, r: number): [number, number] => [
+    cx + r * Math.cos(ang(i)),
+    cy + r * Math.sin(ang(i)),
+  ];
+  const polyPoints = (r: number) =>
+    score.ax.map((_, i) => pt(i, r).map((v) => v.toFixed(1)).join(',')).join(' ');
+  const dataPts = score.ax.map((a, i) => pt(i, (R * a[1]) / 100));
+  const keyAxes = score.ax.filter((a) => ['WR', 'RR', 'SL usage'].includes(a[0]));
+  const accentColor = score.tot >= 60 ? 'var(--gn)' : score.tot >= 40 ? 'var(--yl)' : 'var(--rd)';
+
+  return (
+    <div className="card dash-bento-card dash-score-card">
+      <div className="row sp" style={{ gap: 8 }}>
+        <b style={{ fontSize: 14 }}>{title}</b>
+        <button type="button" className="auth-link" style={{ fontSize: 12 }} onClick={onOpenDetail}>
+          {ctaLabel}
+        </button>
+      </div>
+
+      <div className="row" style={{ alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+        <span className="dash-score-big num" style={{ color: accentColor }}>
+          {score.tot.toFixed(1)}
+        </span>
+        <span className="sm num">/ 100</span>
+      </div>
+
+      <svg className="dash-mini-radar" viewBox="0 0 260 192" aria-label={`${title} ${score.tot.toFixed(1)}`}>
+        {[0.33, 0.66, 1].map((k) => (
+          <polygon
+            key={k}
+            points={polyPoints(R * k)}
+            fill="none"
+            stroke="var(--bd-2)"
+            strokeWidth={k === 1 ? 1.1 : 0.7}
+            opacity={k === 1 ? 0.9 : 0.45}
+          />
+        ))}
+        {score.ax.map((a, i) => {
+          const p = pt(i, R);
+          return (
+            <line
+              key={a[0]}
+              x1={cx}
+              y1={cy}
+              x2={p[0].toFixed(1)}
+              y2={p[1].toFixed(1)}
+              stroke="var(--bd-2)"
+              strokeWidth="0.7"
+              opacity="0.55"
+            />
+          );
+        })}
+        <polygon
+          points={dataPts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}
+          fill={accentColor}
+          fillOpacity="0.16"
+          stroke={accentColor}
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        {dataPts.map((p, i) => (
+          <circle
+            key={score.ax[i][0]}
+            cx={p[0].toFixed(1)}
+            cy={p[1].toFixed(1)}
+            r="3"
+            fill={accentColor}
+            stroke="var(--sf)"
+            strokeWidth="1.4"
+          >
+            <title>
+              {score.ax[i][0]}: {score.ax[i][1].toFixed(0)}/100 ({score.ax[i][2]})
+            </title>
+          </circle>
+        ))}
+        {score.ax.map((a, i) => {
+          const p = pt(i, R + 14);
+          const c = Math.cos(ang(i));
+          const s = Math.sin(ang(i));
+          const shortLbl =
+            a[0] === 'Consistency'
+              ? 'Cons.'
+              : a[0] === 'Calmar Ratio'
+                ? 'Calmar'
+                : a[0] === 'Daily Return'
+                  ? 'Daily'
+                  : a[0] === 'SL usage'
+                    ? 'SL'
+                    : a[0];
+          return (
+            <text
+              key={a[0]}
+              x={p[0].toFixed(1)}
+              y={(p[1] + (s < -0.5 ? -2 : s > 0.5 ? 9 : 3)).toFixed(1)}
+              textAnchor={c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle'}
+              className="dash-mini-radar-lbl"
+            >
+              {shortLbl}
+            </text>
+          );
+        })}
+      </svg>
+
+      <div className="dash-score-chips">
+        {keyAxes.map((ax) => (
+          <span key={ax[0]} className="pill neu num" style={{ fontSize: 10.5, padding: '3px 8px' }}>
+            {ax[0] === 'SL usage' ? 'SL' : ax[0]} <b>{ax[2]}</b>
+          </span>
+        ))}
+      </div>
+    </div>
   );
 };

@@ -5,26 +5,34 @@ import {
   buildRiskAlerts,
   calcAccountStats,
   calcDrawdownInfo,
+  calcScoreIndex,
   filterTradesByPeriod,
   formatAmount,
   formatMoneySigned,
   formatTradeDate,
   sum,
+  todayIso,
   type PeriodFilter,
 } from '@/core/calc/tradingMath';
 import { useAppState } from '@/core/state/AppStateContext';
 import type { Trade } from '@/core/types/journal';
 import { useTranslation } from '@/shared/i18n/useTranslation';
-import { EquityCurveChart, GaugeCard, StatCard } from '@/shared/ui/Charts';
+import { SymbolBadge } from '@/shared/symbols/SymbolBadge';
+import {
+  AvgWinLossCard,
+  EquityCurveChart,
+  MiniScoreRadarCard,
+  RrScaleCard,
+  WeeklyPulseCard,
+  WinRateRingCard,
+  type WeeklyDayPoint,
+} from '@/shared/ui/Charts';
 import { RiskAlertBanner } from '@/shared/ui/Primitives';
 import { TradeDetailModal } from '@/features/journal/TradeDetailModal';
 
-const winRateColor = (pct: number) =>
-  `hsl(${Math.round(Math.max(0, Math.min(100, pct)) * 1.35)},58%,62%)`;
-
 export const DashboardPage: React.FC = () => {
   const { state, activeAccount, trades } = useAppState();
-  const { L } = useTranslation();
+  const { L, lang } = useTranslation();
   const navigate = useNavigate();
   const [period, setPeriod] = useState<PeriodFilter>('all');
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
@@ -283,12 +291,100 @@ export const DashboardPage: React.FC = () => {
     );
   }
 
+  const scoreIndex = useMemo(
+    () => calcScoreIndex(trades, activeAccount.bal),
+    [trades, activeAccount.bal]
+  );
+
+  const weeklyPulse = useMemo(() => {
+    const now = new Date();
+    const dayOfWeek = (now.getDay() + 6) % 7; // Mon = 0 .. Sun = 6
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+    const todayKey = todayIso(now);
+    const shortLabels = lang === 'en' ? ['M', 'T', 'W', 'T', 'F'] : ['S', 'S', 'R', 'K', 'J'];
+
+    const days: WeeklyDayPoint[] = [];
+    const weekTrades: Trade[] = [];
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      const key = todayIso(d);
+      const dayList = trades.filter((t) => t.date === key);
+      weekTrades.push(...dayList);
+      days.push({
+        key,
+        shortLabel: shortLabels[i],
+        pnl: sum(dayList.map((t) => t.pnl)),
+        count: dayList.length,
+        isToday: key === todayKey,
+        isFuture: key > todayKey,
+      });
+    }
+
+    const friday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 4);
+    const fmt = (dt: Date) =>
+      dt.toLocaleDateString(lang === 'en' ? 'en-US' : 'id-ID', {
+        month: 'short',
+        day: 'numeric',
+      });
+    const totalPnl = sum(weekTrades.map((t) => t.pnl));
+    const winCount = weekTrades.filter((t) => t.pnl > 0).length;
+    const winRate = weekTrades.length ? Math.round((winCount / weekTrades.length) * 100) : 0;
+
+    return {
+      days,
+      rangeLabel: `${fmt(monday)} – ${fmt(friday)}`,
+      totalPnl,
+      hasAnyTrades: weekTrades.length > 0,
+      count: weekTrades.length,
+      winRate,
+    };
+  }, [trades, lang]);
+
   const gaugeColor = (p: number) => (p >= 0.8 ? 'var(--rd)' : p >= 0.5 ? 'var(--yl)' : 'var(--gn)');
-  const wrColor = winRateColor(stats.wr);
-  const nd = L('Belum diatur', 'Not set');
   const hidePnl = !!state.settings.hide;
   const fa = (v: number) => (hidePnl ? '••••' : formatAmount(v, state.cur));
   const fm = (v: number) => (hidePnl ? '••••' : formatMoneySigned(v, state.cur));
+  const eqPctStr =
+    activeAccount.bal > 0
+      ? `${fullStats.tot >= 0 ? '+' : ''}${(((fullStats.eq - activeAccount.bal) / activeAccount.bal) * 100).toFixed(2)}%`
+      : activeAccount.type;
+  const payoffRatio =
+    stats.al > 0 ? (stats.aw / stats.al).toFixed(2) : stats.aw > 0 ? '∞' : '–';
+  const activeGuards = [
+    activeAccount.dd > 0
+      ? {
+          key: 'maxdd',
+          label: `Max Drawdown ${dd.ty === 'trailing' ? '(Trailing)' : '(Static)'}`,
+          pct: Math.max(0, Math.min(100, dd.pct * 100)),
+          color: gaugeColor(dd.pct),
+          valueText: `${Math.round(dd.pct * 100)}%`,
+          sub: `${fa(Math.round(dd.used))} / ${fa(activeAccount.dd)} · ${L('Sisa ', 'Left ')}${fa(Math.max(0, Math.round(dd.left)))}`,
+        }
+      : null,
+    (activeAccount.ddd || 0) > 0
+      ? {
+          key: 'dailydd',
+          label: 'Daily Drawdown',
+          pct: Math.max(0, Math.min(100, dd.dpct * 100)),
+          color: gaugeColor(dd.dpct),
+          valueText: `${Math.round(dd.dpct * 100)}%`,
+          sub: `${dd.dday} · ${fm(Math.round(dd.dl))} / ${L('batas ', 'limit ')}${fa(activeAccount.ddd || 0)}`,
+        }
+      : null,
+    activeAccount.target > 0
+      ? {
+          key: 'target',
+          label: 'Target Profit',
+          pct: Math.max(0, Math.min(100, dd.tp * 100)),
+          color: 'var(--gn)',
+          valueText: `${Math.max(0, Math.round(dd.tp * 100))}%`,
+          sub:
+            dd.tp >= 1
+              ? L('Target tercapai', 'Target reached')
+              : `${fm(Math.round(dd.profit))} / ${fa(activeAccount.target)}`,
+        }
+      : null,
+  ].filter((g): g is NonNullable<typeof g> => g !== null);
 
   return (
     <div>
@@ -301,7 +397,7 @@ export const DashboardPage: React.FC = () => {
 
       {renderOnboardingCard()}
 
-      <div className="row sp" style={{ marginBottom: 14 }}>
+      <div className="row sp dash-toolbar" style={{ marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
         <div>
           <b style={{ fontSize: 16 }}>{state.acc}</b>{' '}
           <span className="sm">
@@ -333,89 +429,64 @@ export const DashboardPage: React.FC = () => {
         <RiskAlertBanner key={idx} tone={tone} message={msg} />
       ))}
 
-      {(activeAccount.dd > 0 || activeAccount.target > 0 || (activeAccount.ddd || 0) > 0) && (
-        <div className="grid g3" style={{ marginBottom: 14 }}>
-          <GaugeCard
-            label={`Max Drawdown ${dd.ty === 'trailing' ? '(Trailing)' : '(Static)'}`}
-            infoTip={L(
-              'Batas maksimal penurunan equity (Drawdown Floor) sebelum akun dianggap melanggar aturan risiko. Trailing mengikuti puncak equity tertinggi.',
-              'Maximum allowed equity drop (Drawdown Floor) before breaching risk limits. Trailing adjusts upward with new equity highs.'
-            )}
-            percent={activeAccount.dd ? dd.pct * 100 : 0}
-            color={gaugeColor(dd.pct)}
-            text={activeAccount.dd ? `${Math.round(dd.pct * 100)}%` : '–'}
-            sub={
-              activeAccount.dd
-                ? `${fa(Math.round(dd.used))} / ${fa(activeAccount.dd)} · ${L('Sisa ', 'Left ')}${fa(Math.max(0, Math.round(dd.left)))}`
-                : nd
-            }
-          />
-          <GaugeCard
-            label="Daily Drawdown"
-            percent={activeAccount.ddd ? dd.dpct * 100 : 0}
-            color={gaugeColor(dd.dpct)}
-            text={activeAccount.ddd ? `${Math.round(dd.dpct * 100)}%` : '–'}
-            sub={
-              activeAccount.ddd
-                ? `${dd.dday} · ${fm(Math.round(dd.dl))} / limit ${fa(activeAccount.ddd)}`
-                : nd
-            }
-          />
-          <GaugeCard
-            label="Target Profit"
-            percent={activeAccount.target ? Math.max(0, dd.tp * 100) : 0}
-            color="var(--gn)"
-            text={activeAccount.target ? `${Math.max(0, Math.round(dd.tp * 100))}%` : '–'}
-            sub={
-              activeAccount.target
-                ? dd.tp >= 1
-                  ? L('Target tercapai', 'Target reached')
-                  : `${fm(Math.round(dd.profit))} / ${fa(activeAccount.target)}`
-                : nd
-            }
-          />
-        </div>
-      )}
-
-      <div className="grid g4">
-        <StatCard
-          label={L('Equity Saat Ini', 'Current Equity')}
-          value={fa(fullStats.eq)}
-          badge={`${activeAccount.bal > 0 ? `${fullStats.tot >= 0 ? '+' : ''}${(((fullStats.eq - activeAccount.bal) / activeAccount.bal) * 100).toFixed(2)}%` : activeAccount.type}`}
-          badgeTone={fullStats.tot >= 0 ? 'gn' : 'rd'}
-        />
-        <StatCard
-          label="Net P&L"
-          value={fm(stats.tot)}
-          tone={stats.tot >= 0 ? 'gn' : 'rd'}
-          badge={`${stats.n} trades`}
-          badgeTone={stats.tot >= 0 ? 'gn' : 'rd'}
-        />
-        <StatCard
-          label="Profit Factor"
-          infoTip={L(
-            'Total profit kotor dibagi total loss kotor. Nilai di atas 1.5 menandakan sistem trading sehat dan menguntungkan.',
-            'Gross profit divided by gross loss. A value above 1.5 indicates a healthy, profitable trading edge.'
-          )}
-          value={stats.pf}
-          badge={`Win Rate ${stats.wr}%`}
-          badgeTone={stats.wr >= 50 ? 'gn' : 'yl'}
-        />
-        <StatCard
+      {/* Row 1: 3 High-Signal Visual KPI Cards */}
+      <div className="grid dash-top-grid" style={{ marginBottom: 14 }}>
+        <RrScaleCard
           label={L('Avg R:R', 'Avg R:R')}
-          value={stats.rr}
-          badge={`${stats.w}W · ${stats.l}L`}
-          badgeTone="ac"
+          rrValue={stats.rr}
+          profitFactor={stats.pf}
+          infoTip={L(
+            'Rata-rata rasio Risk-to-Reward beserta Profit Factor. PF di atas 1.5 menandakan edge trading sehat.',
+            'Average Risk-to-Reward ratio paired with Profit Factor. A PF above 1.5 indicates a healthy trading edge.'
+          )}
+          hintText={L(
+            'Target ideal 1.5R – 2.5R untuk konsistensi.',
+            'Sweet spot is 1.5R – 2.5R for consistency.'
+          )}
+        />
+
+        <WinRateRingCard
+          label={L('Win Rate', 'Win Rate')}
+          winRate={stats.wr}
+          wins={stats.w}
+          losses={stats.l}
+          total={stats.n}
+          subtitle={`${stats.n} ${L('trade', 'trades')}`}
+        />
+
+        <AvgWinLossCard
+          label={L('Avg Win / Loss', 'Avg Win / Loss')}
+          winLabel={L('Rata-rata Win', 'Avg Win')}
+          lossLabel={L('Rata-rata Loss', 'Avg Loss')}
+          avgWin={stats.aw}
+          avgLoss={stats.al}
+          winFormatted={stats.aw > 0 ? fm(Math.round(stats.aw)) : '–'}
+          lossFormatted={stats.al > 0 ? fm(-Math.round(stats.al)) : '–'}
+          payoffLabel="Ratio"
+          payoffValue={payoffRatio}
         />
       </div>
 
-      <div className="grid g2" style={{ marginTop: 14 }}>
-        <div className="card">
-          <div className="row sp" style={{ marginBottom: 8 }}>
-            <b>{L('Equity Curve', 'Equity Curve')}</b>
+      {/* Row 2: 3-Column Bento — Equity Curve | Weekly Pulse | Mini Score Index */}
+      <div className="grid dash-bento-grid" style={{ marginBottom: 14 }}>
+        <div className="card dash-bento-card">
+          <div className="row sp" style={{ marginBottom: 6, gap: 8, flexWrap: 'wrap' }}>
+            <div>
+              <span className="lab">{L('Equity Curve & P&L', 'Equity Curve & P&L')}</span>
+              <div className="row" style={{ gap: 8, marginTop: 2, flexWrap: 'wrap' }}>
+                <b className="dash-eq-val num">{fa(fullStats.eq)}</b>
+                <span className={`pill ${stats.tot >= 0 ? 'w' : 'l'} num`}>
+                  {fm(stats.tot)}
+                </span>
+                <span className="pill neu num" style={{ fontSize: 10.5 }}>
+                  {eqPctStr}
+                </span>
+              </div>
+            </div>
             <button
               type="button"
               className="auth-link"
+              style={{ fontSize: 12 }}
               onClick={() => navigate('/app/analytics')}
             >
               {L('Analitik Lengkap →', 'Full Analytics →')}
@@ -436,42 +507,117 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <GaugeCard
-            label="Win Rate"
-            percent={stats.wr}
-            color={wrColor}
-            text={`${stats.wr}%`}
-            sub={`${stats.w}W · ${stats.l}L · ${stats.n} trades`}
-          />
-          <div className="card">
-            <b>{L('Trade Terakhir', 'Recent Trades')}</b>
-            <div style={{ marginTop: 6 }}>
-              {trades
-                .slice(-5)
-                .reverse()
-                .map((t) => (
-                  <div
-                    key={t.id}
-                    className="row sp"
-                    style={{
-                      padding: '10px 0',
-                      borderBottom: '1px solid var(--bd)',
-                      cursor: 'pointer',
-                    }}
-                    onClick={() => setSelectedTrade(t)}
-                  >
-                    <span>
-                      <b>{t.sym}</b>{' '}
-                      <span className="sm">
-                        {formatTradeDate(t.date, state.settings.df)} · {t.dir}
-                      </span>
-                    </span>
-                    <b className={t.pnl >= 0 ? 'gn' : 'rd'}>{fm(t.pnl)}</b>
-                  </div>
-                ))}
+        <WeeklyPulseCard
+          title={L('Minggu Ini', 'This Week')}
+          rangeLabel={weeklyPulse.rangeLabel}
+          totalPnlFormatted={fm(Math.round(weeklyPulse.totalPnl))}
+          totalPnlPositive={weeklyPulse.totalPnl >= 0}
+          hasAnyTrades={weeklyPulse.hasAnyTrades}
+          weekTradesCount={weeklyPulse.count}
+          weekWinRate={weeklyPulse.winRate}
+          days={weeklyPulse.days}
+          emptyText={L('Belum ada trade minggu ini.', 'No trades logged this week yet.')}
+          tradesLabel={L('Trade', 'Trades')}
+          winRateLabel="Win rate"
+          formatDayPnl={(p) => fm(Math.round(p))}
+        />
+
+        <MiniScoreRadarCard
+          title="Score Index"
+          score={scoreIndex}
+          ctaLabel={L('Detail →', 'Detail →')}
+          onOpenDetail={() => navigate('/app/journal')}
+        />
+      </div>
+
+      {/* Row 3: Conditional Prop Firm Guard Strip (Zero Empty "- Not set" Cards) */}
+      {activeGuards.length > 0 ? (
+        <div className="grid dash-guard-grid" style={{ marginBottom: 14 }}>
+          {activeGuards.map((g) => (
+            <div key={g.key} className="card dash-guard-card">
+              <div className="row sp" style={{ gap: 8, marginBottom: 6 }}>
+                <span className="lab">{g.label}</span>
+                <b className="num" style={{ fontSize: 14, color: g.color }}>
+                  {g.valueText}
+                </b>
+              </div>
+              <div className="dash-guard-track">
+                <span
+                  className="dash-guard-fill"
+                  style={{ width: `${g.pct.toFixed(1)}%`, background: g.color }}
+                />
+              </div>
+              <div className="sm num" style={{ fontSize: 11.5, marginTop: 6 }}>
+                {g.sub}
+              </div>
             </div>
-          </div>
+          ))}
+        </div>
+      ) : (
+        <div className="card dash-guard-empty" style={{ marginBottom: 14 }}>
+          <span className="sm">
+            {L(
+              'Belum ada batas Max Drawdown, Daily Drawdown, atau Target Profit pada akun ini.',
+              'No Max Drawdown, Daily Drawdown, or Profit Target configured for this account yet.'
+            )}
+          </span>
+          <button
+            type="button"
+            className="auth-link"
+            style={{ fontSize: 12, whiteSpace: 'nowrap' }}
+            onClick={() => navigate('/app/account')}
+          >
+            {L('Atur Batas Risiko →', 'Set Risk Limits →')}
+          </button>
+        </div>
+      )}
+
+      {/* Row 4: Compact Recent Trades */}
+      <div className="card">
+        <div className="row sp" style={{ marginBottom: 8 }}>
+          <b>{L('Trade Terakhir', 'Recent Trades')}</b>
+          <button
+            type="button"
+            className="auth-link"
+            style={{ fontSize: 12 }}
+            onClick={() => navigate('/app/journal')}
+          >
+            {L('Semua Jurnal →', 'View Journal →')}
+          </button>
+        </div>
+        <div className="dash-recent-list">
+          {trades
+            .slice(-5)
+            .reverse()
+            .map((t) => (
+              <div
+                key={t.id}
+                className="dash-recent-row"
+                onClick={() => setSelectedTrade(t)}
+              >
+                <div className="row" style={{ gap: 10, minWidth: 0 }}>
+                  <SymbolBadge symbol={t.sym} />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="row" style={{ gap: 6 }}>
+                      <b style={{ fontSize: 13 }}>{t.sym}</b>
+                      <span
+                        className={`pill ${t.dir === 'Buy' ? 'w' : 'l'}`}
+                        style={{ fontSize: 10, padding: '1px 7px' }}
+                      >
+                        {t.dir === 'Buy' ? 'Long' : 'Short'}
+                      </span>
+                    </div>
+                    <div className="sm" style={{ fontSize: 11.5 }}>
+                      {formatTradeDate(t.date, state.settings.df)}
+                      {t.strat ? ` · ${t.strat}` : ''}
+                    </div>
+                  </div>
+                </div>
+                <b className={`num ${t.pnl >= 0 ? 'gn' : 'rd'}`} style={{ fontSize: 13.5 }}>
+                  {fm(t.pnl)}
+                </b>
+              </div>
+            ))}
         </div>
       </div>
 

@@ -5265,7 +5265,7 @@ aside.app-sb.mini .nav button {
 
 .ngi-hero {
   padding: 18px 16px 14px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent, var(--gn)) 10%, var(--sf2)), var(--sf2));
+  background: var(--sf2);
   border-bottom: 1px solid var(--bd);
   min-height: 112px;
   display: flex;
@@ -6614,6 +6614,406 @@ svg.lucide {
   .support-fab {
     padding: 11px;
     border-radius: 999px;
+  }
+}
+
+/* =====================================================================
+   DASHBOARD BENTO REDESIGN (4-Tier Monochrome Apple Liquid Glass)
+   ===================================================================== */
+.dash-top-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dash-bento-grid {
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr) minmax(0, 0.96fr);
+  align-items: stretch;
+}
+
+.dash-guard-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.dash-kpi {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dash-kpi-val {
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.dash-kpi-foot {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.dash-pf-pill {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  gap: 4px;
+}
+
+/* R:R Linear Track */
+.rr-track-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rr-track {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--sf2);
+  border: 1px solid var(--bd-1);
+}
+
+.rr-track-fill {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  bottom: -1px;
+  border-radius: 999px;
+  transition: width 0.35s var(--ease);
+}
+
+.rr-track-dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sf);
+  border: 2.5px solid var(--gn);
+  transform: translate(-50%, -50%);
+  transition: left 0.35s var(--ease);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.rr-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--mu);
+}
+
+/* Win Rate Segmented Tick-Ring + Split Bar */
+.dash-wr-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.wr-ring-wrap {
+  flex: 0 0 98px;
+  width: 98px;
+  height: 98px;
+}
+
+.wr-ring {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.wr-ring-val {
+  font-size: 20px;
+  font-weight: 700;
+  fill: var(--tx);
+}
+
+.wr-ring-lbl {
+  font-size: 9px;
+  fill: var(--mu);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wr-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wl-split-bar {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--sf2);
+  border: 1px solid var(--bd-1);
+}
+
+.wl-split-win {
+  height: 100%;
+  background: var(--gn);
+  transition: width 0.35s var(--ease);
+}
+
+.wl-split-loss {
+  height: 100%;
+  background: var(--rd);
+  transition: width 0.35s var(--ease);
+}
+
+/* Avg Win / Loss Dual Horizontal Bars */
+.awl-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.awl-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.awl-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sf2);
+  border: 1px solid var(--bd-1);
+  overflow: hidden;
+}
+
+.awl-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s var(--ease);
+}
+
+.awl-fill.win {
+  background: var(--gn);
+}
+
+.awl-fill.loss {
+  background: var(--rd);
+}
+
+/* Bento Middle Row Cards */
+.dash-bento-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dash-eq-val {
+  font-size: clamp(19px, 2vw, 23px);
+  letter-spacing: -0.02em;
+}
+
+/* Weekly Pulse M-T-W-T-F Strips */
+.dash-wk-total {
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 6px 0 8px;
+}
+
+.wk-strips {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 138px;
+  margin-top: auto;
+}
+
+.wk-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wk-slot {
+  width: 100%;
+  flex: 1;
+  min-height: 108px;
+  border-radius: 12px;
+  background: var(--sf2);
+  border: 1px solid var(--bd-1);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.wk-slot.future {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    color-mix(in srgb, var(--tx) 5%, transparent) 6px,
+    color-mix(in srgb, var(--tx) 5%, transparent) 12px
+  );
+}
+
+.wk-fill {
+  width: 100%;
+  border-radius: 10px 10px 0 0;
+  transition: height 0.35s var(--ease);
+}
+
+.wk-fill.win {
+  background: linear-gradient(180deg, var(--gn), color-mix(in srgb, var(--gn) 45%, transparent));
+}
+
+.wk-fill.loss {
+  background: linear-gradient(180deg, var(--rd), color-mix(in srgb, var(--rd) 45%, transparent));
+}
+
+.wk-day {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mu);
+}
+
+.wk-day.today {
+  color: var(--tx);
+}
+
+.wk-today-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--tx);
+  margin-top: -3px;
+}
+
+/* Mini Score Index Radar */
+.dash-score-big {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.dash-mini-radar {
+  width: 100%;
+  max-width: 248px;
+  height: auto;
+  margin: 4px auto 8px;
+  display: block;
+}
+
+.dash-mini-radar-lbl {
+  font-size: 9.5px;
+  fill: var(--mu);
+  font-weight: 500;
+}
+
+.dash-score-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+/* Conditional Prop Firm Guard Strip */
+.dash-guard-card {
+  padding: 13px 16px;
+}
+
+.dash-guard-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sf2);
+  border: 1px solid var(--bd-1);
+  overflow: hidden;
+}
+
+.dash-guard-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s var(--ease);
+}
+
+.dash-guard-empty {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Recent Trades Compact List (No per-row backdrop-filter for 60fps scroll) */
+.dash-recent-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--bd-1);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.dash-recent-row:last-child {
+  border-bottom: 0;
+}
+
+.dash-recent-row:hover {
+  background: color-mix(in srgb, var(--tx) 4%, transparent);
+}
+
+@media (max-width: 1120px) {
+  .dash-bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-bento-grid > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1040px) {
+  .dash-top-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-top-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .dash-top-grid,
+  .dash-bento-grid {
+    grid-template-columns: 1fr;
+  }
+  .dash-top-grid > :last-child,
+  .dash-bento-grid > :first-child {
+    grid-column: auto;
+  }
+  .dash-wr-card {
+    flex-direction: row;
+  }
+  .wr-ring-wrap {
+    flex: 0 0 88px;
+    width: 88px;
+    height: 88px;
   }
 }
 
