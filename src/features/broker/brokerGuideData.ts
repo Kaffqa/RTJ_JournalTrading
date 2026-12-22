@@ -21,7 +21,7 @@ export const BROKER_PLATFORM_GUIDES: Record<string, BrokerPlatformGuide> = {
       'Klik "+ add new URL", tempel Webhook URL RTJ (cukup domainnya atau URL penuh), lalu klik OK.',
       'Pastikan tombol "Algo Trading" di toolbar atas MT5 menyala HIJAU.',
       'Di panel Navigator (kiri) -> klik kanan Expert Advisors -> Refresh -> tarik RTJ_AutoSync_MT5 ke 1 chart apa saja -> di tab Common centang "Allow Algo Trading" -> klik OK.',
-      'Cek tab Experts di bagian bawah MT5: jika muncul "RTJ AutoSync MT5 initialized", koneksi siap. Setiap kali posisi ditutup (baik dari PC maupun HP), trade otomatis masuk ke RTJ.',
+      'Cek tab Experts di bagian bawah MT5: saat pertama dipasang, EA otomatis menarik riwayat 90 hari terakhir (ubah lewat parameter InpSyncHistoryDays; isi 0 untuk semua riwayat). Setelah muncul "RTJ AutoSync MT5 backfill selesai", setiap posisi baru yang ditutup (PC maupun HP) ikut masuk otomatis.',
     ],
     stepsEn: [
       'Select your RTJ journal account, click Generate Sync Token & EA, then click Download RTJ_AutoSync_MT5.mq5.',
@@ -31,12 +31,12 @@ export const BROKER_PLATFORM_GUIDES: Record<string, BrokerPlatformGuide> = {
       'Click "+ add new URL", paste the RTJ Webhook URL, and click OK.',
       'Make sure the "Algo Trading" button on the top MT5 toolbar is GREEN.',
       'In the left Navigator panel -> right-click Expert Advisors -> Refresh -> drag RTJ_AutoSync_MT5 onto any single chart -> on Common tab check "Allow Algo Trading" -> click OK.',
-      'Check the Experts tab at the bottom: once it logs "RTJ AutoSync MT5 initialized", you are live. Every closed position (from PC or Mobile) syncs to RTJ automatically.',
+      'Check the Experts tab at the bottom: on startup, the EA automatically backfills the last 90 days (adjust via InpSyncHistoryDays; 0 = all history). Once you see "RTJ AutoSync MT5 backfill selesai", every new closed position (PC or Mobile) syncs in real time.',
     ],
     tipId:
-      'Tips: Jika muncul error HTTP -1 (err=4014) di tab Experts, artinya URL Webhook di file EA belum didaftarkan di Tools -> Options -> Allow WebRequest. Untuk history trade sebelum connect, gunakan tab Import CSV/HTML.',
+      'Tips: Jika sebelumnya sudah memakai EA lama, unduh ulang file terbaru lalu Compile ulang (F7) agar fitur backfill riwayat aktif. Jika muncul HTTP -1 (err=4014), pastikan URL Webhook terdaftar di Allow WebRequest. Untuk history sangat besar, Anda juga tetap bisa memakai tab Import CSV/HTML.',
     tipEn:
-      'Tip: If you see HTTP -1 (err=4014) in the Experts tab, the Webhook URL inside the EA is not yet listed under Tools -> Options -> Allow WebRequest. To import older trades prior to connecting, use the Import CSV/HTML tab.',
+      'Tip: If you used an older EA file, re-download the latest script and re-compile (F7) to enable automatic history backfill. If you see HTTP -1 (err=4014), confirm the Webhook URL is added under Allow WebRequest. For very large archives, Import CSV/HTML remains available.',
   },
   MT4: {
     warningId:
@@ -50,7 +50,7 @@ export const BROKER_PLATFORM_GUIDES: Record<string, BrokerPlatformGuide> = {
       'Kembali ke MT4 -> Tools -> Options -> tab Expert Advisors -> centang "Allow automated trading" DAN "Allow WebRequest for listed URL" -> tempel Webhook URL RTJ -> klik OK.',
       'Pastikan tombol "AutoTrading" di toolbar atas MT4 menyala HIJAU.',
       'Klik kanan Expert Advisors di Navigator -> Refresh -> tarik RTJ_AutoSync_MT4 ke 1 chart apa saja -> centang "Allow live trading" -> klik OK.',
-      'Cek tab Experts di bawah MT4 untuk memastikan EA berjalan tanpa error.',
+      'Cek tab Experts di bawah MT4: saat aktif, EA otomatis menarik riwayat 90 hari terakhir (parameter InpSyncHistoryDays; 0 = semua). Pastikan di tab Account History Anda klik kanan -> All History agar seluruh riwayat terlihat oleh EA.',
     ],
     stepsEn: [
       'Select your RTJ journal account, click Generate Sync Token & EA, then download RTJ_AutoSync_MT4.mq4.',
@@ -59,12 +59,12 @@ export const BROKER_PLATFORM_GUIDES: Record<string, BrokerPlatformGuide> = {
       'Back in MT4 -> Tools -> Options -> Expert Advisors -> check "Allow automated trading" AND "Allow WebRequest for listed URL" -> paste the RTJ Webhook URL -> click OK.',
       'Ensure the "AutoTrading" button on the top MT4 toolbar is GREEN.',
       'Right-click Expert Advisors in Navigator -> Refresh -> attach RTJ_AutoSync_MT4 to any chart -> check "Allow live trading" -> click OK.',
-      'Verify in the Experts tab below that the EA initialized with no errors.',
+      'Check the Experts tab below: on startup, the EA automatically backfills the last 90 days (InpSyncHistoryDays; 0 = all). Right-click the Account History tab -> All History so MT4 exposes older orders to the EA.',
     ],
     tipId:
-      'Tips: Trade yang dieksekusi dari aplikasi MT4 HP akan otomatis masuk selama MT4 Desktop/VPS menyala. Untuk riwayat lama, unggah report HTML di tab Import CSV/HTML.',
+      'Tips: MT4 hanya mengirim history yang sedang tampil di filter tab Account History. Jika memakai EA versi lama, unduh ulang & compile ulang (F7). Untuk arsip sangat besar, unggah report HTML di tab Import CSV/HTML.',
     tipEn:
-      'Tip: Trades executed from MT4 Mobile sync automatically while MT4 Desktop/VPS stays connected. For historical trades, upload your HTML report via Import CSV/HTML.',
+      'Tip: MT4 only exposes closed orders matching the active filter in the Account History tab. If using an older EA, re-download & re-compile (F7). For very large archives, upload your HTML report via Import CSV/HTML.',
   },
   cTrader: {
     warningId:
@@ -77,7 +77,7 @@ export const BROKER_PLATFORM_GUIDES: Record<string, BrokerPlatformGuide> = {
       'Buka file .cs yang baru diunduh dengan Notepad, salin semua isinya, lalu timpa seluruh kode di editor cTrader.',
       'Klik tombol Build di atas editor dan pastikan status Build Succeeded (0 errors).',
       'Tambahkan 1 instance cBot ke pair apa saja, lalu klik tombol Play (Start) dan izinkan akses jaringan jika diminta.',
-      'Setiap posisi yang ditutup di akun cTrader Anda (PC maupun HP) langsung terkirim real-time ke RTJ.',
+      'Saat pertama berjalan, cBot otomatis menarik riwayat 90 hari terakhir (atur lewat parameter Sync History Days; isi 0 untuk semua). Selanjutnya setiap posisi yang ditutup (PC maupun HP) langsung terkirim real-time ke RTJ.',
     ],
     stepsEn: [
       'Click Generate Sync Token & EA, then download RTJ_AutoSync_cTrader.cs.',
@@ -85,7 +85,7 @@ export const BROKER_PLATFORM_GUIDES: Record<string, BrokerPlatformGuide> = {
       'Open the downloaded .cs file in a text editor, copy all code, and replace the template in cTrader.',
       'Click Build and verify Build Succeeded (0 errors).',
       'Add one cBot instance to any symbol, press Play (Start), and grant network access if prompted.',
-      'Every closed position on your cTrader account (PC or Mobile) now syncs to RTJ in real time.',
+      'On startup, the cBot automatically backfills the last 90 days (adjustable via Sync History Days; 0 = all). Every new closed position (PC or Mobile) then syncs to RTJ in real time.',
     ],
   },
   Binance: {
