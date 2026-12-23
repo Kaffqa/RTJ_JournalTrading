@@ -318,20 +318,25 @@ export const AppShell: React.FC = () => {
 
           <nav className="nav">
             {groupedNav.map((grp, gIdx) => (
-              <div key={grp.group} style={{ marginTop: gIdx === 0 ? 0 : 4 }}>
+              <div
+                key={grp.group}
+                className="nav-group"
+                style={{ marginTop: gIdx === 0 ? 0 : 4 }}
+              >
                 <div className="nav-group-lbl">{L(grp.label[0], grp.label[1])}</div>
                 {grp.items.map((item) => (
                   <NavLink
                     key={item.key}
                     to={item.path}
                     style={{ textDecoration: 'none' }}
+                    title={mini ? L(item.idLabel, item.enLabel) : undefined}
                     onMouseEnter={() => prefetchRoute(item.key)}
                     onFocus={() => prefetchRoute(item.key)}
                   >
                     {({ isActive }) => (
                       <button
                         type="button"
-                        style={{ width: '100%' }}
+                        aria-label={L(item.idLabel, item.enLabel)}
                         className={`${item.isAdd ? 'add ' : ''}${isActive ? 'on' : ''}`.trim()}
                       >
                         {item.icon}
